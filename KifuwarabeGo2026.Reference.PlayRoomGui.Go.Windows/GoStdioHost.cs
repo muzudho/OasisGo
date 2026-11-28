@@ -39,8 +39,11 @@ public static class GoStdioHost
                         switch (request.Method)
                         {
                             case "describe":
+                                string[] capabilities = headless
+                                    ? ["go-display-state.v1", "poll-input-events.v1"]
+                                    : ["go-display-state.v1", "poll-input-events.v1", "post-game-review.v1"];
                                 result = new { protocolVersion = 1, roomTypes = new[] { "match" },
-                                    capabilities = new[] { "go-display-state.v1", "poll-input-events.v1" }, headless };
+                                    capabilities, headless };
                                 break;
                             case "open":
                                 if (session is not null) throw new InvalidDataException("Already open.");
@@ -64,8 +67,10 @@ public static class GoStdioHost
                                 finish = events.Closed;
                                 break;
                             case "complete":
-                                result = Require().Complete(Read<MatchCompletionCommand>());
-                                finish = true;
+                                var completion = Read<MatchCompletionCommand>();
+                                if (headless) completion = completion with { KeepWindowOpen = false };
+                                result = Require().Complete(completion);
+                                finish = !completion.KeepWindowOpen;
                                 break;
                             case "goodbye":
                                 result = Require().Close(Read<PlayRoomSessionCommand>().SessionId);

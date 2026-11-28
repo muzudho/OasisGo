@@ -117,7 +117,19 @@ public sealed class GoStdioMatchLauncher(Func<PlayRoomLaunchRequest, ProcessStar
                     using var outcome = JsonDocument.Parse(snapshot.Outcome!.Content);
                     var winner = outcome.RootElement.GetProperty("winner").GetString();
                     var reason = outcome.RootElement.GetProperty("reason").GetString();
-                    completion = await window.CompleteAsync(new(window.Ready.SessionId, Display(snapshot, moveCount, evaluations), winner, reason), ct);
+                    var review = window.SupportsPostGameReview;
+                    completion = await window.CompleteAsync(new(window.Ready.SessionId,
+                        Display(snapshot, moveCount, evaluations), winner, reason) { KeepWindowOpen = review }, ct);
+                    if (review)
+                    {
+                        await players.DisposeAsync();
+                        players = null;
+                        await protocol.CloseSessionAsync(new(snapshot.SessionId), CancellationToken.None);
+                        snapshot = null;
+                        // The completed result belongs to the match. Closing its review does not replace it.
+                        while (!(await window.ReadEventsAsync(ct)).Closed)
+                            await Task.Delay(100, ct);
+                    }
                     break;
                 }
                 var current = Turn(snapshot);

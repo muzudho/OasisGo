@@ -33,7 +33,7 @@ internal static class Program
                 Console.WriteLine("PASS official runner -> official host -> two GTP players -> scored completion");
                 return 0;
             }
-            foreach (var scenario in new[] { "passes", "capture", "resign", "close", "stale", "wrong-role", "bad-id", "crash", "no-exit", "ai", "analysis", "cancel" })
+            foreach (var scenario in new[] { "passes", "capture", "resign", "close", "stale", "wrong-role", "bad-id", "crash", "no-exit", "ai", "analysis", "review", "cancel" })
             {
                 var launcher = new GoStdioMatchLauncher(_ => Child("--window", scenario));
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(scenario == "cancel" ? 3 : 30));
@@ -89,6 +89,8 @@ internal static class Program
         const string session = "external-window";
         long revision = -1, eventId = 0;
         int actionIndex = 0;
+        int reviewPolls = 0;
+        bool reviewing = false;
         ContractDocument? displayed = null;
         string turn = "black";
         try
@@ -102,7 +104,10 @@ internal static class Program
                 switch (request.Method)
                 {
                     case "describe":
-                        result = new { capabilities = new[] { "poll-input-events.v1", "go-display-state.v1" }, roomTypes = new[] { "match" } };
+                        string[] capabilities = scenario == "review"
+                            ? ["poll-input-events.v1", "go-display-state.v1", "post-game-review.v1"]
+                            : ["poll-input-events.v1", "go-display-state.v1"];
+                        result = new { capabilities, roomTypes = new[] { "match" } };
                         break;
                     case "open":
                         var launch = Read<PlayRoomLaunchRequest>();
@@ -110,6 +115,7 @@ internal static class Program
                         result = new PlayRoomReady(launch.RequestId, session, "match");
                         break;
                     case "updateState":
+                        Check(!reviewing, "Review must not receive further match updates.");
                         var update = Read<MatchStateUpdate>();
                         Check(update.SessionId == session && update.Revision > revision, "display revision");
                         displayed = update.State;
@@ -144,7 +150,9 @@ internal static class Program
                     case "readEvents":
                         if (scenario == "crash") return 9;
                         if (scenario == "cancel") Thread.Sleep(20000);
-                        if (scenario == "close")
+                        if (reviewing && reviewPolls++ == 0)
+                            result = new MatchInputEvents(session, [], false);
+                        else if (scenario == "close" || reviewing)
                         {
                             result = new MatchInputEvents(session, [new(++eventId, "closed", revision,
                                 Completion: new(session, MatchCompletionStatus.Closed, displayed))], true);
@@ -168,8 +176,10 @@ internal static class Program
                         break;
                     case "complete":
                         var complete = Read<MatchCompletionCommand>();
+                        Check(complete.KeepWindowOpen == (scenario == "review"), "Request review only for a host that advertises support.");
+                        reviewing = complete.KeepWindowOpen;
                         result = new MatchCompletion(session, MatchCompletionStatus.Finished, complete.FinalState, complete.WinnerRoleId, complete.Reason);
-                        exit = true;
+                        exit = !reviewing;
                         break;
                     default: throw new Exception("Unexpected method " + request.Method);
                 }

@@ -15,6 +15,9 @@ public sealed class GoStdioSession
     private long _eventId;
     private long _revision = -1;
     private GoPlayRoomViewState _view;
+    private readonly SortedList<int, GoPlayRoomViewState> _history = new();
+    private int? _reviewIndex;
+    private int _reviewEnd;
     private IReadOnlyList<GoMatchEvaluation> _evaluations = [];
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private ContractDocument? _state;
@@ -23,11 +26,21 @@ public sealed class GoStdioSession
     public string SessionId { get; } = Guid.NewGuid().ToString("N");
     public GoPlayRoomLaunchPlan Plan { get; }
     public bool ShouldExit { get { lock (_gate) return _closed; } }
+    public bool IsReviewing { get { lock (_gate) return !_closed && _reviewIndex.HasValue; } }
     public GoPlayRoomViewState View { get { lock (_gate) return _view; } }
 
     public (GoPlayRoomViewState Board, IReadOnlyList<GoMatchEvaluation> Evaluations) CaptureDisplay()
     {
-        lock (_gate) return (_view, _evaluations);
+        lock (_gate) return (_reviewIndex is { } index ? _history.Values[index] : _view, _evaluations);
+    }
+
+    public void SeekReview(int offset)
+    {
+        lock (_gate)
+        {
+            if (!_closed && _reviewIndex is { } index)
+                _reviewIndex = (int)Math.Clamp((long)index + offset, 0, _reviewEnd);
+        }
     }
 
     public GoStdioSession(GoPlayRoomLaunchPlan plan)
@@ -36,6 +49,7 @@ public sealed class GoStdioSession
         _view = GoPlayRoomViewState.Capture(GoPlayRoomActivity.Playing, plan.BoardSize,
             (x, y) => plan.SetupStones.FirstOrDefault(s => s.Point.X == x && s.Point.Y == y)?.Stone ?? GoStone.Empty,
             plan.StartingPlayer, 0, 0, 0, null, null, "", 0, 0);
+        _history.Add(0, _view);
     }
 
     public MatchViewState Update(MatchStateUpdate update)
@@ -43,8 +57,10 @@ public sealed class GoStdioSession
         lock (_gate)
         {
             RequireSession(update.SessionId);
-            if (_closed || update.Revision <= _revision) throw new InvalidDataException("Closed session or stale revision.");
+            if (_closed || _reviewIndex.HasValue || update.Revision <= _revision)
+                throw new InvalidDataException("Finished or closed session, or stale revision.");
             (_view, _evaluations) = Decode(update.State);
+            _history[_view.PlayedMoveCount] = _view;
             _state = update.State;
             _revision = update.Revision;
             _pendingInput = false;
@@ -56,7 +72,7 @@ public sealed class GoStdioSession
     {
         lock (_gate)
         {
-            if (_closed || _pendingInput || _revision < 0 || _view.Activity == GoPlayRoomActivity.GameOver) return false;
+            if (_closed || _reviewIndex.HasValue || _pendingInput || _revision < 0 || _view.Activity == GoPlayRoomActivity.GameOver) return false;
             if (kind == MatchActionKind.PlayPoint && (x is null || y is null || x < 0 || y < 0 || x >= Plan.BoardSize || y >= Plan.BoardSize)) return false;
             if (!Enum.IsDefined(kind)) return false;
             var action = new MatchActionRequest(SessionId, Guid.NewGuid().ToString("N"),
@@ -83,10 +99,21 @@ public sealed class GoStdioSession
         lock (_gate)
         {
             RequireSession(command.SessionId);
-            if (_closed) throw new InvalidDataException("Session is closed.");
-            (_view, _evaluations) = Decode(command.FinalState);
+            if (_closed || _reviewIndex.HasValue) throw new InvalidDataException("Session is finished or closed.");
+            var display = Decode(command.FinalState);
+            if (command.KeepWindowOpen && display.Board.Activity != GoPlayRoomActivity.GameOver)
+                throw new InvalidDataException("Post-game review requires a terminal display state.");
+            (_view, _evaluations) = display;
             _state = command.FinalState;
-            _closed = true;
+            _pendingInput = false;
+            _events.Clear();
+            if (command.KeepWindowOpen)
+            {
+                _history[_view.PlayedMoveCount] = _view;
+                _reviewEnd = _history.IndexOfKey(_view.PlayedMoveCount);
+                _reviewIndex = _reviewEnd;
+            }
+            else _closed = true;
             return new(SessionId, MatchCompletionStatus.Finished, _state, command.WinnerRoleId, command.Reason);
         }
     }
