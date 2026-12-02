@@ -51,6 +51,7 @@ public sealed class CgosLoginPage
         WhiteConnectButton.Bounds = new Rectangle(762, 748, practiceUnexpectedGameInProgress ? 192 : 396, 48);
     }
 
+    public Button LobbyButton { get; } = Button(960, 244, 324, 48, "LOBBY", .38f);
     public Button BackButton { get; }
     public Button AdminConnectButton { get; }
     public Button AdminWhoButton { get; }

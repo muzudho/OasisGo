@@ -307,9 +307,10 @@ public sealed class CgosLoginRenderer
         page.UpdateGameInProgressButtons(session.IsCgosGameInProgress, session.IsCgosPracticeUnexpectedGameInProgress);
         var profile = session.SelectedCgosConnectionProfile;
         DrawText("USE CONNECTION", new Vector2(288, 300), new Color(180, 195, 195), 0.54f);
-        page.BackButton.Label = session.IsAnyCgosProcessRunning ? "DISCONNECT ALL & BACK" : "BACK";
-        page.BackButton.LabelScale = session.IsAnyCgosProcessRunning ? 0.25f : 0.42f;
+        page.BackButton.Label = "DESTINATIONS";
+        page.BackButton.LabelScale = .34f;
         page.BackButton.Draw(mousePoint, _drawingContext);
+        page.LobbyButton.Draw(mousePoint, _drawingContext);
 
         DrawCgosSelectedProfileBar(profile);
         DrawWifiStatus(session, profile.ExpectedWifiSsid);
