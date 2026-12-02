@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.muzudho.gameoasis.connectors.cgos",
+  "displayName": "CGOS Connector",
+  "version": "1.0.0",
+  "executable": "KifuwarabeGo2026.Reference.Communication.Cgos.Host.exe",
+  "protocol": "CGOS",
+  "transport": "game-oasis.cgos-stdio.v1",
+  "gameIds": [
+    "io.github.muzudho.kifuwarabego2026.games.go"
+  ],
+  "capabilities": [
+    "player",
+    "human-player",
+    "admin",
+    "game-notifications"
+  ]
+}

@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\KifuwarabeGo2026.FormalAdapter.Cgos\KifuwarabeGo2026.FormalAdapter.Cgos.csproj" />
+    <ProjectReference Include="..\OasisGo.Connectors.Cgos.Protocol\OasisGo.Connectors.Cgos.Protocol.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\Conformance\FormalAdapters\v1\cgos-baseline.json" Link="Vectors\cgos-baseline.json" CopyToOutputDirectory="PreserveNewest" />
