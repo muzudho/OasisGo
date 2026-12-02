@@ -3,4 +3,7 @@
 <ProjectReference Include="../KifuwarabeGo2026.GameOasis.Application/KifuwarabeGo2026.GameOasis.Application.csproj" />
 <ProjectReference Include="../KifuwarabeGo2026.Reference.PlayDomain.Go/KifuwarabeGo2026.Reference.PlayDomain.Go.csproj" />
 <ProjectReference Include="../KifuwarabeGo2026.StationeryUI/KifuwarabeGo2026.StationeryUI.csproj" />
-</ItemGroup></Project>
+</ItemGroup><ItemGroup><EmbeddedResource Include="UniversalForms/*.json" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../GameOasis.Shared/GameOasis.Shared.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../GameOasis.Shared.Gui/GameOasis.Shared.Gui.csproj" /></ItemGroup>
+</Project>

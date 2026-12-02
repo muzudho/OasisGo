@@ -168,15 +168,10 @@ public sealed class CgosLoginRenderer
 
     public static CgosConnectionProfileEditField? GetCgosConnectionEditPanelFieldHit(Point point)
     {
-        foreach (var field in CgosConnectionEditFields)
-        {
-            if (CgosConnectionEditPanelFieldTextBounds(field).Contains(point))
-            {
-                return field;
-            }
-        }
-
-        return null;
+        var definition=OasisGo.Connectors.Cgos.Application.UniversalForms.CgosDestinationForm.Definition;
+        var index=global::GameOasis.Shared.Gui.UniversalForms.UniversalFormEditor.Hit(definition,
+            i=>new(default,CgosConnectionEditPanelFieldTextBounds(Enum.Parse<CgosConnectionProfileEditField>(definition.Fields[i].Id))),point);
+        return index is { } selected ? Enum.Parse<CgosConnectionProfileEditField>(definition.Fields[selected].Id) : null;
     }
 
 
@@ -485,9 +480,8 @@ public sealed class CgosLoginRenderer
             DrawTabNavigationHint(bounds, tabIndex, activeTabIndex, 4);
             var text = session.GetCgosCredential(stone, field);
             var passwordVisible = field != CgosPlayerCredentialField.Password || _visibleCgosPasswords.Contains(stone);
-            var displayText = field == CgosPlayerCredentialField.Password && !passwordVisible
-                ? new string('●', text.Length)
-                : text;
+            var definition = OasisGo.Connectors.Cgos.Gui.UniversalForms.CgosCredentialsForm.Definition.Field(field.ToString());
+            var displayText = global::GameOasis.Shared.Gui.UniversalForms.FormFields.Display(definition,text,passwordVisible,empty: "");
             if (active)
                 DrawTextBoxSelection(displayText, session.CgosCredentialSelectionStart, session.CgosCredentialSelectionLength, textBounds, 0.32f);
             DrawFittedText(string.IsNullOrEmpty(displayText) ? "-" : displayText, textBounds, Color.White, 0.32f);
@@ -830,13 +824,19 @@ public sealed class CgosLoginRenderer
         page.EditDiscardButton.Draw(mousePoint, _drawingContext);
         page.EditSaveButton.Draw(mousePoint, _drawingContext);
 
-        DrawCgosConnectionEditField(session, CgosConnectionProfileEditField.DisplayName, "DISPLAY", mousePoint);
-        DrawCgosConnectionEditField(session, CgosConnectionProfileEditField.Host, "HOST", mousePoint);
-        DrawCgosConnectionEditField(session, CgosConnectionProfileEditField.Port, "PORT", mousePoint);
-        DrawCgosConnectionEditField(session, CgosConnectionProfileEditField.Event, "EVENT", mousePoint);
-        DrawCgosConnectionEditField(session, CgosConnectionProfileEditField.Round, "ROUND", mousePoint);
-        DrawCgosConnectionEditField(session, CgosConnectionProfileEditField.Note, "NOTE", mousePoint);
-        DrawCgosConnectionEditField(session, CgosConnectionProfileEditField.ExpectedWifiSsid, "WI-FI SSID", mousePoint);
+        var definition = OasisGo.Connectors.Cgos.Application.UniversalForms.CgosDestinationForm.Definition;
+        var activeIndex = session.ActiveCgosConnectionEditField is { } active ? Array.IndexOf(CgosConnectionEditFields,active) : (int?)null;
+        global::GameOasis.Shared.Gui.UniversalForms.UniversalFormEditor.Draw(_drawingContext,definition,
+            i=>session.GetCgosConnectionEditFieldText(Enum.Parse<CgosConnectionProfileEditField>(definition.Fields[i].Id)),
+            i=> { var field=Enum.Parse<CgosConnectionProfileEditField>(definition.Fields[i].Id);var row=CgosConnectionEditPanelFieldRowBounds(field);var value=CgosConnectionEditPanelFieldTextBounds(field);return new(new Rectangle(row.X+16,value.Y+7,116,40),value); },
+            new(activeIndex,session.CgosConnectionEditCaretIndex,session.CgosConnectionEditSelectionStart,session.CgosConnectionEditSelectionLength),mousePoint,underline:true,scale:.42f);
+        for(var i=0;i<CgosConnectionEditFields.Length;i++)
+        {
+            var field=CgosConnectionEditFields[i];var row=CgosConnectionEditPanelFieldRowBounds(field);var value=CgosConnectionEditPanelFieldTextBounds(field);
+            DrawTabNavigationHint(row,i,activeIndex ?? -1,CgosConnectionEditFields.Length);
+            DrawEditableTextEditHint(activeIndex==i,value.Contains(mousePoint),value);
+        }
+
 
         if (!string.IsNullOrWhiteSpace(session.CgosConnectionEditWarning))
         {
@@ -846,47 +846,11 @@ public sealed class CgosLoginRenderer
     }
 
 
-    private void DrawCgosConnectionEditField(ICgosScreenState session, CgosConnectionProfileEditField field, string label, Point mousePoint)
-    {
-        var bounds = CgosConnectionEditPanelFieldRowBounds(field);
-        var active = session.ActiveCgosConnectionEditField == field;
-        var text = session.GetCgosConnectionEditFieldText(field);
-        var textBounds = CgosConnectionEditPanelFieldTextBounds(field);
-        var hovered = textBounds.Contains(mousePoint);
-        DrawText(label, new Vector2(bounds.X + 16, textBounds.Y + 7), new Color(180, 195, 195), 0.36f);
-        DrawRoundedFill(
-            new Rectangle(textBounds.X, textBounds.Bottom + 2, textBounds.Width, 5),
-            2,
-            active ? new Color(147, 244, 200) : hovered ? new Color(185, 196, 255) : new Color(100, 110, 145));
-        DrawTabNavigationHint(
-            bounds,
-            Array.IndexOf(CgosConnectionEditFields, field),
-            session.ActiveCgosConnectionEditField is { } activeField ? Array.IndexOf(CgosConnectionEditFields, activeField) : -1,
-            CgosConnectionEditFields.Length);
-        if (active)
-            DrawTextBoxSelection(text, session.CgosConnectionEditSelectionStart, session.CgosConnectionEditSelectionLength, textBounds, 0.42f);
-        if (field == CgosConnectionProfileEditField.ExpectedWifiSsid)
-            _drawingContext.DrawDynamicText(string.IsNullOrEmpty(text) ? "Optional" : text, textBounds, Color.White, 0.42f);
-        else
-            DrawFittedText(string.IsNullOrEmpty(text) ? "-" : text, textBounds, Color.White, 0.42f);
-        if (active)
-        {
-            DrawTextBoxCaret(text, session.CgosConnectionEditCaretIndex, textBounds, 0.42f);
-        }
-        DrawEditableTextEditHint(active, hovered, textBounds);
-    }
-
-
     private void DrawCgosConnectionProfileItem(Rectangle bounds, ICgosScreenState session, int index, Point mousePoint)
     {
         var profile = session.CgosConnectionProfiles[index];
-        var selected = index == session.SelectedCgosConnectionProfileIndex;
-        var hovered = bounds.Contains(mousePoint);
-        FillRect(bounds, selected ? new Color(38, 103, 86) : hovered ? new Color(43, 52, 62) : new Color(24, 31, 37));
-        DrawRect(bounds, 1, selected ? new Color(147, 244, 200) : new Color(70, 85, 94));
-        DrawText($"{index + 1:00}", new Vector2(bounds.X + 14, bounds.Y + 18), selected ? new Color(177, 255, 215) : new Color(180, 195, 195), 0.4f);
-        DrawFittedText(profile.DisplayName, new Rectangle(bounds.X + 62, bounds.Y + 8, bounds.Width - 82, 34), Color.White, 0.52f);
-        DrawText($"{profile.Host}:{profile.Port}", new Vector2(bounds.X + 62, bounds.Y + 48), new Color(204, 211, 206), 0.34f);
+        global::GameOasis.Shared.Gui.UniversalForms.ServerDestinationList.DrawRow(_drawingContext,
+            new(profile.Id,profile.DisplayName,profile.Host,profile.Port),bounds,index,index==session.SelectedCgosConnectionProfileIndex,mousePoint);
     }
 
 
@@ -1030,15 +994,8 @@ public sealed class CgosLoginRenderer
 
 
     private static readonly CgosConnectionProfileEditField[] CgosConnectionEditFields =
-    {
-        CgosConnectionProfileEditField.DisplayName,
-        CgosConnectionProfileEditField.Host,
-        CgosConnectionProfileEditField.Port,
-        CgosConnectionProfileEditField.Event,
-        CgosConnectionProfileEditField.Round,
-        CgosConnectionProfileEditField.Note,
-        CgosConnectionProfileEditField.ExpectedWifiSsid,
-    };
+        OasisGo.Connectors.Cgos.Application.UniversalForms.CgosDestinationForm.Definition.Fields
+            .Select(field=>Enum.Parse<CgosConnectionProfileEditField>(field.Id)).ToArray();
 
 
     private static Rectangle CgosConnectionEditPanelFieldRowBounds(CgosConnectionProfileEditField field) => field switch
