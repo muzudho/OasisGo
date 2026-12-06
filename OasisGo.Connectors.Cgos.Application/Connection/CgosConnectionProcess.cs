@@ -274,10 +274,12 @@ public sealed class CgosConnectionProcess : IDisposable
 
     private void StartProcess(CgosConnectionProfile profile, string account, GtpEngineProfile? engineProfile, string loginName, string password, string repositoryRoot, string executablePath, bool humanMode = false)
     {
+        var engineLaunch = !humanMode ? engineProfile?.GetLaunchConfiguration() : null;
+        var enginePath = engineLaunch?.ResolveExecutable();
         var startInfo = new ProcessStartInfo
         {
             FileName = executablePath,
-            WorkingDirectory = repositoryRoot,
+            WorkingDirectory = enginePath is not null ? engineLaunch!.GetWorkingDirectory(enginePath) : repositoryRoot,
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardInput = true,
@@ -309,7 +311,7 @@ public sealed class CgosConnectionProcess : IDisposable
         }
         else if (engineProfile is not null)
         {
-            engineCommand = CreateEngineCommand(engineProfile);
+            engineCommand = CreateEngineCommand(enginePath ?? engineProfile.ExecutablePath, engineProfile.Arguments);
             startInfo.ArgumentList.Add("--engine-command");
             startInfo.ArgumentList.Add(engineCommand);
             foreach (var option in engineProfile.GuiOptions)
@@ -876,12 +878,13 @@ public sealed class CgosConnectionProcess : IDisposable
         return trimmed;
     }
 
-    private static string CreateEngineCommand(GtpEngineProfile profile)
+    private static string CreateEngineCommand(string path, string arguments)
     {
-        var command = QuoteCommandPart(profile.ExecutablePath);
-        if (!string.IsNullOrWhiteSpace(profile.Arguments))
+        var command = QuoteCommandPart(path);
+        if (Path.GetExtension(path).Equals(".dll", StringComparison.OrdinalIgnoreCase)) command = "dotnet " + command;
+        if (!string.IsNullOrWhiteSpace(arguments))
         {
-            command += " " + profile.Arguments.Trim();
+            command += " " + arguments.Trim();
         }
 
         return command;

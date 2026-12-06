@@ -1043,7 +1043,7 @@ internal sealed class GtpEngineProcess : IAsyncDisposable
             StartInfo = new ProcessStartInfo
             {
                 FileName = OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh",
-                Arguments = OperatingSystem.IsWindows() ? "/c " + _commandLine : "-c \"" + _commandLine.Replace("\"", "\\\"") + "\"",
+                Arguments = OperatingSystem.IsWindows() ? "/d /s /c \"" + _commandLine + "\"" : "-c \"" + _commandLine.Replace("\"", "\\\"") + "\"",
                 RedirectStandardInput = true,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
