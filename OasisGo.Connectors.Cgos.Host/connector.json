@@ -6,6 +6,11 @@
   "executable": "KifuwarabeGo2026.Reference.Communication.Cgos.Host.exe",
   "protocol": "CGOS",
   "transport": "game-oasis.cgos-stdio.v1",
+  "updateSource": {
+    "repository": "muzudho/KifuwarabeGo2026",
+    "tagPrefix": "cgos-connector-v",
+    "packageName": "CGOS-Connector"
+  },
   "gameIds": [
     "io.github.muzudho.kifuwarabego2026.games.go"
   ],
