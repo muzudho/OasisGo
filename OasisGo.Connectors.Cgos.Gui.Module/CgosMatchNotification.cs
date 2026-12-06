@@ -1,12 +1,13 @@
 namespace KifuwarabeGo2026.GameOasis.Gui.Presentation.Shared.CgosMatchNotification;
 
 using StationeryUI.MonoGame.Controls.Button;
+using OasisGo.Connectors.Cgos.Gui;
 using StationeryUI.MonoGame;
 using Microsoft.Xna.Framework;
 using System;
 
 /// <summary>CGOS 対局開始・終了通知のレイアウト、描画状態、当たり判定を所有します。</summary>
-public sealed class CgosMatchNotification
+public sealed class CgosMatchNotification : ICgosMatchNotification
 {
     public static CgosMatchNotification Default { get; } = new();
 
@@ -24,7 +25,7 @@ public sealed class CgosMatchNotification
     public Button WatchLaterButton { get; }
     public Button DeferredWatchButton { get; }
 
-    public static bool IsDeferredBannerHit(Point point) => DeferredBounds.Contains(point);
+    public bool IsDeferredBannerHit(Point point) => DeferredBounds.Contains(point);
 
     /// <summary>物理座標を受け取り、CGOS 対局通知の描画サイクル全体を実行します。</summary>
     public void Draw(KfwStationeryDrawingTools drawingContext, Point mousePosition, bool deferred, bool finished,

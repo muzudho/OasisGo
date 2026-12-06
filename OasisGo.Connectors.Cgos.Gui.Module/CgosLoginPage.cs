@@ -6,7 +6,7 @@ using StationeryUI.MonoGame.Controls.Button;
 using Microsoft.Xna.Framework;
 
 /// <summary>CGOS ログイン画面の描画と操作ボタンを所有します。</summary>
-public sealed class CgosLoginPage
+public sealed class CgosLoginPage : ICgosLoginPage
 {
     public static CgosLoginPage Default { get; } = new();
 
@@ -41,9 +41,6 @@ public sealed class CgosLoginPage
         PlayerDialogPreviousButton = Button(1050, 810, 100, 44, "PREV", .42f);
         PlayerDialogNextButton = Button(1160, 810, 100, 44, "NEXT", .42f);
     }
-
-    public void Draw(CgosLoginRenderer renderer, KfwStationeryDrawingTools drawingContext, ICgosScreenState session, Point mousePosition) =>
-        renderer.Draw(drawingContext, session, mousePosition);
 
     public void UpdateGameInProgressButtons(bool primaryGameInProgress, bool practiceUnexpectedGameInProgress)
     {

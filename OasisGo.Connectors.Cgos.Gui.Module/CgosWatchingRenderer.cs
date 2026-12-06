@@ -6,6 +6,7 @@ using StationeryUI.MonoGame.Controls.Headline;
 using Microsoft.Xna.Framework;
 using System;
 using StationeryUI.MonoGame;
+using OasisGo.Connectors.Cgos.Gui;
 
 /// <summary>
 /// CGOS 対局の観戦・結果画面を描画します。
@@ -30,7 +31,7 @@ public sealed class CgosWatchingRenderer
         drawing.DrawBoard(observation);
         if (!observation.IsFinished)
         {
-            DrawBroadcastStatusBadge(_drawingContext,
+            GoBroadcastStatusBadge.Draw(_drawingContext,
                 observation.IsReplayMode ? "REPLAY" : "LIVE",
                 drawing.IsReviewChartPopupOpen);
         }
@@ -127,31 +128,8 @@ public sealed class CgosWatchingRenderer
         DrawFittedText(trimmed, new Rectangle(primaryValueX, bounds.Y + 6, bounds.Right - primaryValueX - 18, bounds.Height - 12), new Color(99, 223, 185), 0.58f);
     }
 
-    public void DrawBroadcastStatusBadge(KfwStationeryDrawingTools drawingContext, string label, bool chartPopup = false)
-    {
-        _drawingContext = drawingContext;
-        var replay = label == "REPLAY";
-        var bounds = chartPopup
-            ? new Rectangle(850, 55, 164, 48)
-            : replay
-                ? new Rectangle(660, 72, 164, 54)
-                : new Rectangle(842, 72, 164, 54);
-        FillRect(bounds, replay ? new Color(43, 83, 126, 238) : new Color(137, 34, 41, 238));
-        DrawRect(bounds, 2, replay ? new Color(137, 201, 255) : new Color(255, 145, 151));
-        if (!replay)
-        {
-            DrawCircle(new Vector2(bounds.X + 25, bounds.Center.Y), 7, new Color(255, 225, 225));
-        }
-        DrawCenteredText(
-            label,
-            new Vector2(bounds.Center.X + (replay ? 0 : 10), bounds.Center.Y),
-            Color.White,
-            0.48f);
-    }
-
     private void FillRect(Rectangle bounds, Color color) => _drawingContext.FillRectangle(bounds, color);
     private void DrawRect(Rectangle bounds, int thickness, Color color) => _drawingContext.DrawRectangle(bounds, thickness, color);
-    private void DrawCircle(Vector2 center, float radius, Color color) => _drawingContext.DrawCircle(center, radius, color);
     private void DrawFittedText(string text, Rectangle bounds, Color color, float scale) => _drawingContext.DrawFittedText(text, bounds, color, scale);
     private void DrawVerticalResultSection(Rectangle bounds, string label, Color color) => _drawingContext.DrawVerticalResultSection(bounds, label, color);
     private void DrawResultLabel(Rectangle bounds, string label, Color color) => _drawingContext.DrawResultLabel(bounds, label, color);
@@ -162,10 +140,4 @@ public sealed class CgosWatchingRenderer
         _drawingContext.DrawFittedText(label, new Rectangle(bounds.X + 18, bounds.Y + 7, 180, bounds.Height - 14), new Color(180, 195, 195), 0.38f);
         _drawingContext.DrawFittedText(value, new Rectangle(bounds.X + 212, bounds.Y + 7, bounds.Width - 230, bounds.Height - 14), valueColor, 0.48f);
     }
-    private void DrawCenteredText(string text, Vector2 center, Color color, float scale)
-    {
-        var size = _drawingContext.MeasureText(text) * scale;
-        _drawingContext.DrawText(text, center - size / 2f, color, scale);
-    }
-
 }

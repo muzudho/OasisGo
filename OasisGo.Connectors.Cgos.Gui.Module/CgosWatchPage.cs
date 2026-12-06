@@ -1,10 +1,11 @@
 namespace KifuwarabeGo2026.GameOasis.Gui.Presentation.Pages.OnlineMatch.Cgos.Watch;
 
 using StationeryUI.MonoGame.Controls.Button;
+using OasisGo.Connectors.Cgos.Gui;
 using Microsoft.Xna.Framework;
 
 /// <summary>CGOS 観戦・結果画面の描画と操作ボタンを所有します。</summary>
-public sealed class CgosWatchPage
+public sealed class CgosWatchPage : ICgosWatchPage
 {
     public static CgosWatchPage Default { get; } = new();
 

@@ -6,6 +6,11 @@
   "executable": "KifuwarabeGo2026.Reference.Communication.Cgos.Host.exe",
   "protocol": "CGOS",
   "transport": "game-oasis.cgos-stdio.v1",
+  "guiModule": {
+    "apiVersion": 1,
+    "assembly": "OasisGo.Connectors.Cgos.Gui.Module.dll",
+    "type": "OasisGo.Connectors.Cgos.Gui.Module.CgosGuiModule"
+  },
   "updateSource": {
     "repository": "muzudho/KifuwarabeGo2026",
     "tagPrefix": "cgos-connector-v",
