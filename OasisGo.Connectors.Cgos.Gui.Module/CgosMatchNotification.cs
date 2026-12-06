@@ -26,6 +26,7 @@ public sealed class CgosMatchNotification : ICgosMatchNotification
     public Button DeferredWatchButton { get; }
 
     public bool IsDeferredBannerHit(Point point) => DeferredBounds.Contains(point);
+    public bool IsBannerHit(Point point) => BannerBounds.Contains(point);
 
     /// <summary>物理座標を受け取り、CGOS 対局通知の描画サイクル全体を実行します。</summary>
     public void Draw(KfwStationeryDrawingTools drawingContext, Point mousePosition, bool deferred, bool finished,

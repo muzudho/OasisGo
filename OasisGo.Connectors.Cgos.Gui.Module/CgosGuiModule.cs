@@ -11,15 +11,17 @@ using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.
 using KifuwarabeGo2026.GameOasis.Gui.Presentation.Pages.OnlineMatch.Cgos.Watch;
 using KifuwarabeGo2026.GameOasis.Gui.Presentation.Shared.CgosMatchNotification;
 
-public sealed class CgosGuiModule : IConnectorGuiModule, ICgosGuiPresentation
+public sealed class CgosGuiModule : IConnectorGuiModule, IConnectorBackgroundUpdate, ICgosGuiPresentation, IDisposable
 {
     private CgosGuiHost _host = null!;
     private CgosLoginRenderer? _login;
+    private CgosRuntime _runtime = null!;
     private readonly CgosWatchingRenderer _watch = new();
     public string Id => "io.github.muzudho.gameoasis.connectors.cgos";
     public string Title => "CGOS コネクター";
     public string Caption => "CGOS で囲碁を対局・観戦";
-    public bool IsRunning => _host?.IsRunning() ?? false;
+    public bool IsRunning => _runtime?.HasActiveConnection ?? false;
+    public ICgosRuntime Runtime => _runtime;
 
     // CGOS is currently drawn inside the Go session's modal and input routing.
     public bool IsOpen => false;
@@ -31,12 +33,17 @@ public sealed class CgosGuiModule : IConnectorGuiModule, ICgosGuiPresentation
     public ICgosWatchPage WatchPage => CgosWatchPage.Default;
     public ICgosMatchNotification Notification => CgosMatchNotification.Default;
 
-    public void Initialize(ConnectorGuiContext context) =>
+    public void Initialize(ConnectorGuiContext context)
+    {
         _host = context.GetService?.Invoke(typeof(CgosGuiHost)) as CgosGuiHost
             ?? throw new InvalidOperationException("This lobby does not provide CGOS presentation services.");
+        _runtime = new CgosRuntime(_host, context, Notification);
+    }
 
     public void Open() => _host.Open();
-    public bool OpenConnection(string connectionId, bool watch) => _host.OpenConnection(connectionId, watch);
+    public bool OpenConnection(string connectionId, bool watch) => _runtime.OpenConnection(connectionId, watch);
+    public void UpdateConnections() => _runtime.Update();
+    public void Dispose() => _runtime?.DismissNotification();
     public void Hide() { }
     public void Click(Point virtualPoint) { }
     public void Draw(Point physicalMouse) => _host.Draw(this, physicalMouse);

@@ -68,6 +68,7 @@ public interface ICgosMatchNotification
     Button WatchLaterButton { get; }
     Button DeferredWatchButton { get; }
     bool IsDeferredBannerHit(Point point);
+    bool IsBannerHit(Point point);
     void Draw(KfwStationeryDrawingTools drawingContext, Point mousePosition, bool deferred, bool finished,
         int secondsRemaining, float opacity, float buttonOpacity, bool buttonsEnabled, bool showDeferredAction);
 }

@@ -9,8 +9,8 @@ using KifuwarabeGo2026.Reference.PlayDomain.Go;
 using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.Watching;
 using KifuwarabeGo2026.GameOasis.Gui.Presentation.Pages.OnlineMatch.Cgos.Watch;
 
-// The existing Go session owns navigation and input handling while presentation is loaded from the package.
-public sealed record CgosGuiHost(Action Open, Func<string, bool, bool> OpenConnection, Func<bool> IsRunning,
+// The CGOS module requests views from the Go session and owns the connection lifecycle.
+public sealed record CgosGuiHost(Action Open, Action<CgosView> ShowView, CgosRuntimeHost Connections,
     Action<ICgosGuiPresentation, Point> Draw)
 {
     public static IReadOnlySet<string> SharedAssemblies { get; } = new HashSet<string>(StringComparer.Ordinal)
@@ -22,6 +22,7 @@ public sealed record CgosGuiHost(Action Open, Func<string, bool, bool> OpenConne
 
 public interface ICgosGuiPresentation
 {
+    ICgosRuntime Runtime { get; }
     ICgosLoginPage LoginPage { get; }
     ICgosSelectConnectionPage SelectConnectionPage { get; }
     ICgosWatchPage WatchPage { get; }
