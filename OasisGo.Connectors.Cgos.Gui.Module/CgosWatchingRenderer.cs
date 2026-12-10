@@ -95,14 +95,14 @@ public sealed class CgosWatchingRenderer
             DrawResultRow(
                 new Rectangle(1164, 858, 628, 48),
                 "STATE",
-                observation.IsReplayMode ? "WATCHING REPLAY" : "WATCHING LIVE GAME",
+                observation.IsReplayMode ? "WATCHING REPLAY" : observation.IsInterrupted ? "CONNECTION INTERRUPTED" : "WATCHING LIVE GAME",
                 new Color(62, 112, 105),
                 observation.IsReplayMode ? new Color(137, 201, 255) : new Color(99, 223, 185));
             if (drawing.HumanLoginName is { } loginName)
             {
                 var humanColor = observation.GetPlayerColor(loginName);
-                screen.HumanPassButton.IsEnabled = !observation.IsReplayMode && humanColor == observation.CurrentTurn;
-                screen.HumanResignButton.IsEnabled = !observation.IsReplayMode;
+                screen.HumanPassButton.IsEnabled = !observation.IsInterrupted && !observation.IsReplayMode && humanColor == observation.CurrentTurn;
+                screen.HumanResignButton.IsEnabled = !observation.IsInterrupted && !observation.IsReplayMode;
                 screen.HumanPassButton.Draw(mousePoint, _drawingContext);
                 screen.HumanResignButton.Draw(mousePoint, _drawingContext);
             }

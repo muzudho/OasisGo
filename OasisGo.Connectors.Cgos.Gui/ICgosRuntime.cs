@@ -9,7 +9,7 @@ using OasisGo.Connectors.Cgos.Application;
 using StationeryUI.MonoGame;
 
 public enum CgosView { Connection, Watch, ResultReview }
-public enum CgosGameEvent { Started, Finished, PracticeFinished }
+public enum CgosGameEvent { Started, Finished, PracticeFinished, Interrupted, PracticeInterrupted }
 
 public sealed record CgosPlayerStart(GtpEngineProfile? Engine, string LoginName, string Password, bool Human)
 {

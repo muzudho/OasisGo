@@ -26,6 +26,7 @@ public sealed class CgosGameObservation
 
     public bool IsStarted { get; private set; }
     public bool IsFinished { get; private set; }
+    public bool IsInterrupted { get; private set; }
     public int GameId { get; private set; }
     public int BoardSize => _board.Size;
     public decimal Komi { get; private set; }
@@ -54,7 +55,7 @@ public sealed class CgosGameObservation
     public GoStone GetLiveStone(int x, int y) => _board.GetStone(x, y);
     public bool CanPlayLiveMove(int x, int y, GoStone stone)
     {
-        if (!IsStarted || IsFinished || IsReplayMode || stone != CurrentTurn) return false;
+        if (!IsStarted || IsFinished || IsInterrupted || IsReplayMode || stone != CurrentTurn) return false;
         var candidate = BuildBoardAt(_moves.Count);
         return candidate.TryPlaceStone(x, y, stone, _koPoint, out _, out _);
     }
@@ -65,7 +66,7 @@ public sealed class CgosGameObservation
     /// </summary>
     public bool ApplyHumanMove(GoStone stone, string vertex)
     {
-        if (!IsStarted || IsFinished || IsReplayMode || stone != CurrentTurn) return false;
+        if (!IsStarted || IsFinished || IsInterrupted || IsReplayMode || stone != CurrentTurn) return false;
 
         var currentRemainingTime = stone == GoStone.Black ? BlackRemainingTime : WhiteRemainingTime;
         var elapsedSinceClockSync = DateTimeOffset.UtcNow - _lastClockSyncAt;
@@ -106,6 +107,7 @@ public sealed class CgosGameObservation
         _replayMoveIndex = null;
         IsStarted = false;
         IsFinished = false;
+        IsInterrupted = false;
         GameId = 0;
         Komi = 0m;
         WhitePlayerName = "-";
@@ -192,6 +194,12 @@ public sealed class CgosGameObservation
 
     private bool ProcessNotification(CgosNotification notification)
     {
+        if (notification is CgosRuntimeNotification { State: CgosRuntimeState.Reconnecting })
+        {
+            if (IsStarted && !IsFinished) IsInterrupted = true;
+            _eventProjector.Reset();
+            return false;
+        }
         if (!_eventProjector.TryProject(notification, out var gameEvent) || gameEvent is null) return false;
         switch (gameEvent)
         {
@@ -207,6 +215,7 @@ public sealed class CgosGameObservation
                     move.Vertex.IsPass ? null : new GoPoint(move.Vertex.X!.Value, move.Vertex.Y!.Value),
                     vertexWasProjected: true);
             case CgosGoGameOver gameOver:
+                if (IsInterrupted) return false;
                 IsFinished = true;
                 Result = gameOver.Result;
                 ReturnToLive();
@@ -218,7 +227,7 @@ public sealed class CgosGameObservation
 
     private void ProcessSetup(CgosGoSetup setup)
     {
-        if (setup.BoardSize is not (9 or 13 or 19) || (IsStarted && GameId == setup.GameId)) return;
+        if (setup.BoardSize is not (9 or 13 or 19) || (IsStarted && !IsInterrupted && GameId == setup.GameId)) return;
         InitializeGame(
             setup.GameId,
             setup.BoardSize,
@@ -261,6 +270,7 @@ public sealed class CgosGameObservation
         ReturnToLive();
         Result = "";
         IsFinished = false;
+        IsInterrupted = false;
         IsStarted = true;
         StartedAt = DateTime.Now;
         _lastClockSyncAt = DateTimeOffset.UtcNow;
@@ -330,7 +340,7 @@ public sealed class CgosGameObservation
 
     private TimeSpan GetLiveElapsedTime(GoStone stone, TimeSpan serverElapsed)
     {
-        if (!IsStarted || IsFinished || CurrentTurn != stone)
+        if (!IsStarted || IsFinished || IsInterrupted || CurrentTurn != stone)
         {
             return serverElapsed;
         }

@@ -3,6 +3,7 @@ namespace OasisGo.Connectors.Cgos.Host;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using GameOasis.Shared.Connections;
 using OasisGo.Connectors.Cgos.Protocol.Protocol;
 using OasisGo.Connectors.Cgos.Protocol.Client;
 using OasisGo.Connectors.Cgos.Protocol.PlayerEngine;
@@ -100,6 +101,12 @@ internal static class Program
         catch (OperationCanceledException)
         {
             return 130;
+        }
+        catch (Exception error) when (error is IOException or System.Net.Sockets.SocketException or
+            InvalidOperationException or FormatException or System.ComponentModel.Win32Exception)
+        {
+            Console.Error.WriteLine("# CGOS: " + error.Message);
+            return 1;
         }
         finally
         {
@@ -200,6 +207,7 @@ internal static class Program
         {
             await new CgosClient(options, account, playerControl).RunAsync(cancellation.Token);
         }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { throw; }
         catch (Exception ex)
         {
             Console.WriteLine(CgosNotificationJsonLines.Format(
@@ -218,6 +226,18 @@ internal sealed class CgosPlayerControl
     private int? _humanMoveGameId;
     private string? _humanMove;
     private TaskCompletionSource<string>? _humanMoveWaiter;
+
+    public void ClearPendingInput()
+    {
+        lock (_sync)
+        {
+            _resignRequested = false;
+            _expectedGameId = null;
+            _humanMove = null;
+            _humanMoveGameId = null;
+            _humanMoveWaiter = null;
+        }
+    }
 
     public void RequestResign(int? expectedGameId)
     {
@@ -639,6 +659,33 @@ internal sealed class CgosClient
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
+        FibonacciReconnect? reconnect = null;
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                await RunSessionAsync(() => reconnect = null, cancellationToken);
+                return;
+            }
+            catch (CgosTransportException error) when (!cancellationToken.IsCancellationRequested)
+            {
+                reconnect ??= new FibonacciReconnect();
+                if (reconnect.LastAttemptWasFinal) throw;
+
+                var delay = reconnect.NextDelay(Random.Shared.NextDouble());
+                var retryAt = DateTimeOffset.UtcNow + delay;
+                Log($"# CGOS reconnect #{reconnect.Attempts} in {Math.Ceiling(delay.TotalSeconds)} seconds: {error.Message}");
+                EmitRuntime(CgosRuntimeState.Reconnecting, retryAt.ToString("O", CultureInfo.InvariantCulture));
+                await Task.Delay(delay, cancellationToken);
+                reconnect.MarkAttempt();
+                if (_options.HumanMode) _playerControl.ClearPendingInput();
+            }
+        }
+    }
+
+    private async Task RunSessionAsync(Action onLogin, CancellationToken cancellationToken)
+    {
         await using var player = new CgosPlayerStateMachine(
             _account.UserName,
             _options.HumanMode ? null : CreatePlayerEngineAsync,
@@ -662,16 +709,20 @@ internal sealed class CgosClient
             new CgosConnectionOptions(_options.Host, _options.Port),
             new CgosCredentials(_account.UserName, _account.Password),
             Log,
-            networkEvent => EmitRuntime(networkEvent.Kind switch
+            networkEvent =>
             {
-                CgosNetworkEventKind.Connecting => CgosRuntimeState.Connecting,
-                CgosNetworkEventKind.Connected => CgosRuntimeState.Connected,
-                CgosNetworkEventKind.Protocol => CgosRuntimeState.Protocol,
-                CgosNetworkEventKind.Login => CgosRuntimeState.Login,
-                CgosNetworkEventKind.Ready => CgosRuntimeState.Ready,
-                CgosNetworkEventKind.Closed => CgosRuntimeState.Closed,
-                _ => CgosRuntimeState.Running,
-            }, networkEvent.Detail));
+                if (networkEvent.Kind == CgosNetworkEventKind.Ready) onLogin();
+                EmitRuntime(networkEvent.Kind switch
+                {
+                    CgosNetworkEventKind.Connecting => CgosRuntimeState.Connecting,
+                    CgosNetworkEventKind.Connected => CgosRuntimeState.Connected,
+                    CgosNetworkEventKind.Protocol => CgosRuntimeState.Protocol,
+                    CgosNetworkEventKind.Login => CgosRuntimeState.Login,
+                    CgosNetworkEventKind.Ready => CgosRuntimeState.Ready,
+                    CgosNetworkEventKind.Closed => CgosRuntimeState.Closed,
+                    _ => CgosRuntimeState.Running,
+                }, networkEvent.Detail);
+            });
         await session.RunAsync(
             async (message, token) =>
             {
@@ -682,6 +733,10 @@ internal sealed class CgosClient
             },
             passwordSentAsync: null,
             cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (session.IsAuthenticated)
+            throw new CgosTransportException("The CGOS server closed the connection.");
+        throw new InvalidOperationException("The CGOS server closed the connection before accepting the login.");
     }
 
     private void EmitRuntime(CgosRuntimeState state, string? detail = null) =>

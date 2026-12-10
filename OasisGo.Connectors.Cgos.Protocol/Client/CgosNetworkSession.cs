@@ -13,6 +13,7 @@ public sealed class CgosNetworkSession
     private readonly Action<CgosNetworkEvent> _notify;
     private StreamWriter? _writer;
     private bool _quitSent;
+    public bool IsAuthenticated { get; private set; }
 
     public CgosNetworkSession(
         CgosConnectionOptions options,
@@ -41,7 +42,8 @@ public sealed class CgosNetworkSession
         using var tcp = new TcpClient();
         _notify(new CgosNetworkEvent(CgosNetworkEventKind.Connecting, _options.Host));
         _log($"# Connecting to {_options.Host}:{_options.Port}.");
-        await tcp.ConnectAsync(_options.Host, _options.Port, cancellationToken).AsTask().WaitAsync(connectTimeout, cancellationToken);
+        await TransportAsync(() => tcp.ConnectAsync(_options.Host, _options.Port, cancellationToken).AsTask()
+            .WaitAsync(connectTimeout, cancellationToken));
         _notify(new CgosNetworkEvent(CgosNetworkEventKind.Connected, _options.Host));
         await using var stream = tcp.GetStream();
         using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, leaveOpen: true);
@@ -52,8 +54,12 @@ public sealed class CgosNetworkSession
         {
             while (!cancellationToken.IsCancellationRequested)
             {
-                var readTask = reader.ReadLineAsync(cancellationToken).AsTask();
-                var line = receivedAnyLine ? await readTask : await readTask.WaitAsync(firstLineTimeout, cancellationToken);
+                string? line = null;
+                await TransportAsync(async () =>
+                {
+                    var readTask = reader.ReadLineAsync(cancellationToken).AsTask();
+                    line = receivedAnyLine ? await readTask : await readTask.WaitAsync(firstLineTimeout, cancellationToken);
+                });
                 if (line is null)
                 {
                     return;
@@ -64,6 +70,7 @@ public sealed class CgosNetworkSession
                 _log("> " + line);
                 var message = CgosServerMessageParser.Parse(line);
                 if (message is CgosServerError error) throw new InvalidOperationException("CGOS error: " + error.Message);
+                if (message is CgosLoginAccepted or CgosMatchSetup) IsAuthenticated = true;
                 if (await HandleLoginAsync(message, passwordSentAsync, cancellationToken)) continue;
                 await handleMessageAsync(message, cancellationToken);
             }
@@ -86,7 +93,8 @@ public sealed class CgosNetworkSession
     public async Task SendAsync(CgosClientCommand command)
     {
         var writer = _writer ?? throw new InvalidOperationException("CGOS is not connected.");
-        await writer.WriteLineAsync(CgosClientCommandFormatter.Format(command));
+        var line = CgosClientCommandFormatter.Format(command);
+        await TransportAsync(() => writer.WriteLineAsync(line));
         _log("< " + CgosClientCommandFormatter.FormatForLog(command));
     }
 
@@ -96,6 +104,23 @@ public sealed class CgosNetworkSession
         await SendAsync(new CgosQuit());
         _quitSent = true;
     }
+
+    private static async Task TransportAsync(Func<Task> operation)
+    {
+        try { await operation(); }
+        catch (Exception error) when (error is TimeoutException ||
+            error is SocketException socket && IsTransient(socket) ||
+            error is IOException io && (io.InnerException is not SocketException cause || IsTransient(cause)))
+        {
+            throw new CgosTransportException(error.Message, error);
+        }
+    }
+
+    private static bool IsTransient(SocketException error) => error.SocketErrorCode is
+        SocketError.NetworkDown or SocketError.NetworkUnreachable or SocketError.NetworkReset or
+        SocketError.HostDown or SocketError.HostUnreachable or SocketError.ConnectionAborted or
+        SocketError.ConnectionReset or SocketError.ConnectionRefused or SocketError.NotConnected or
+        SocketError.Shutdown or SocketError.TimedOut or SocketError.TryAgain;
 
     private async Task<bool> HandleLoginAsync(
         CgosServerMessage message,
@@ -129,3 +154,5 @@ public sealed class CgosNetworkSession
 public enum CgosNetworkEventKind { Connecting, Connected, Protocol, Login, Ready, Closed }
 
 public sealed record CgosNetworkEvent(CgosNetworkEventKind Kind, string? Detail = null);
+
+public sealed class CgosTransportException(string message, Exception? inner = null) : IOException(message, inner);

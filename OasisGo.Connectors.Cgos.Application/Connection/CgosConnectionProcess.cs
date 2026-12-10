@@ -7,6 +7,7 @@ using OasisGo.Connectors.Cgos.Protocol.Compatibility;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -32,6 +33,7 @@ public sealed class CgosConnectionProcess : IDisposable
     private DateTime? _gtpResponseWaitStartedAt;
     private bool _isStopping;
     private string? _structuredStatus;
+    private DateTimeOffset? _reconnectAt;
     private bool _receivedStructuredRuntime;
     private string _engineDescription = "";
 
@@ -358,8 +360,13 @@ public sealed class CgosConnectionProcess : IDisposable
             return _status;
         }
 
-        _status = _structuredStatus ?? DeriveRunningStatus(GetRecentOutput());
-        return _status;
+        lock (_outputLock)
+        {
+            _status = _reconnectAt is { } retryAt
+                ? $"RECONNECTING / あと {Math.Max(0, Math.Ceiling((retryAt - DateTimeOffset.UtcNow).TotalSeconds))} 秒"
+                : _structuredStatus ?? DeriveRunningStatus(GetRecentOutput());
+            return _status;
+        }
     }
 
     public async Task StopAsync()
@@ -530,6 +537,7 @@ public sealed class CgosConnectionProcess : IDisposable
             _gtpResponseWaitCount = 0;
             _gtpResponseWaitStartedAt = null;
             _structuredStatus = null;
+            _reconnectAt = null;
             _engineDescription = "";
             _receivedStructuredRuntime = false;
         }
@@ -649,8 +657,14 @@ public sealed class CgosConnectionProcess : IDisposable
                 _engineDescription = description.Detail ?? "";
                 break;
             case CgosRuntimeNotification runtime:
-                if (runtime.State is CgosRuntimeState.Closed or CgosRuntimeState.Error)
+                if (runtime.State is CgosRuntimeState.Closed or CgosRuntimeState.Error or CgosRuntimeState.Reconnecting)
+                {
                     _engineDescription = "";
+                    _gtpResponseWaitStartedAt = null;
+                }
+                _reconnectAt = runtime.State == CgosRuntimeState.Reconnecting &&
+                    DateTimeOffset.TryParseExact(runtime.Detail, "O", CultureInfo.InvariantCulture, DateTimeStyles.None, out var retryAt)
+                    ? retryAt : null;
                 _receivedStructuredRuntime = true;
                 _structuredStatus = runtime.State switch
                 {
@@ -663,6 +677,7 @@ public sealed class CgosConnectionProcess : IDisposable
                     CgosRuntimeState.Running => "RUNNING",
                     CgosRuntimeState.Closed => "CLOSED",
                     CgosRuntimeState.Error => "ERROR",
+                    CgosRuntimeState.Reconnecting => "RECONNECTING",
                     _ => _structuredStatus,
                 };
                 if (runtime.State == CgosRuntimeState.GtpWait)

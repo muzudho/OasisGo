@@ -156,6 +156,12 @@ Require(receivedCommands.SequenceEqual(["e1 genmove_analyze", "baseline-player",
     "The network session must perform the typed login exchange.");
 Require(networkMessages.Single() is CgosLoginAccepted && networkSession.ServerSupportsAnalyze,
     "The network session must expose post-login messages and advertised capabilities.");
+Require(networkSession.IsAuthenticated, "The host must be able to distinguish EOF after login.");
+var reconnectAt = DateTimeOffset.UnixEpoch.ToString("O");
+Require(CgosNotificationJsonLines.TryParse(CgosNotificationJsonLines.Format(
+        new CgosRuntimeNotification("black", CgosRuntimeState.Reconnecting, reconnectAt)), out var reconnectNotice) &&
+    reconnectNotice is CgosRuntimeNotification { State: CgosRuntimeState.Reconnecting } wait && wait.Detail == reconnectAt,
+    "Reconnect notifications must preserve the next attempt timestamp.");
 Require(passwordNotifications == 1 && networkLogs.All(line => !line.Contains("top-secret", StringComparison.Ordinal)),
     "The password callback must run and logs must not expose credentials.");
 Require(networkEvents.Select(value => value.Kind).SequenceEqual([

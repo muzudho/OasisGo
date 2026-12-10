@@ -36,7 +36,8 @@ internal sealed partial class CgosRuntime : ICgosRuntime
     public CgosGameObservation PracticeGame { get; } = new();
     public bool HasActiveConnection => _connections.Any(connection => connection.Busy);
     public bool IsRunning(GoStone? player) => ForPlayer(player).Busy;
-    public bool CanSubmitHumanMove => _submittedGameId != Game.GameId || _submittedMoveCount != Game.MoveCount;
+    public bool CanSubmitHumanMove => !Game.IsInterrupted &&
+        (_submittedGameId != Game.GameId || _submittedMoveCount != Game.MoveCount);
 
     public bool OpenConnection(string id, bool watch)
     {
@@ -59,7 +60,8 @@ internal sealed partial class CgosRuntime : ICgosRuntime
         var observation = connection.Observation;
         var phase = connection.Process.IsStopping || connection.StopTask is { IsCompleted: false } ? "Stopping"
             : connection.Status.StartsWith("ERROR", StringComparison.OrdinalIgnoreCase) ? "Error"
-            : connection.Process.IsRunning ? observation is { IsStarted: true, IsFinished: false } ? "Playing" : "Waiting"
+            : connection.Status.StartsWith("RECONNECTING", StringComparison.Ordinal) ? "Reconnecting"
+            : connection.Process.IsRunning ? observation is { IsStarted: true, IsFinished: false, IsInterrupted: false } ? "Playing" : "Waiting"
             : observation?.IsFinished == true ? "Finished" : "Disconnected";
         return new(connection.Busy, phase, connection.Status, observation?.MoveCount ?? 0,
             connection == _primary && Game.IsStarted);
@@ -136,6 +138,7 @@ internal sealed partial class CgosRuntime : ICgosRuntime
 
     public void Resign(GoStone player)
     {
+        if (ForPlayer(player).Observation?.IsInterrupted == true) return;
         if (SendCommand(player, "resign")) _context.Log("Requested CGOS player resignation", $"player={player}");
     }
 
@@ -165,6 +168,7 @@ internal sealed partial class CgosRuntime : ICgosRuntime
 
     public void SubmitHumanMove(string vertex, GoStone color)
     {
+        if (Game.IsInterrupted) return;
         if (!SendCommand(GoStone.Black, $"move {Game.GameId} {vertex}")) return;
         if (!Game.ApplyHumanMove(color, vertex))
             _host.LogApplication("CGOS human move was sent but could not be reflected locally",
@@ -187,13 +191,27 @@ internal sealed partial class CgosRuntime : ICgosRuntime
         var wasFinished = Game.IsFinished;
         var practiceWasFinished = PracticeGame.IsFinished;
         foreach (var line in _primary.Process.DrainOutput())
+        {
+            var wasInterrupted = Game.IsInterrupted;
             if (Game.ProcessLogLine(line)) _host.PlayMoveSound();
-        foreach (var line in _practice.Process.DrainOutput()) PracticeGame.ProcessLogLine(line);
+            if (!wasInterrupted && Game.IsInterrupted)
+            {
+                _submittedGameId = null;
+                _submittedMoveCount = -1;
+                _host.OnGameEvent(CgosGameEvent.Interrupted);
+            }
+        }
+        foreach (var line in _practice.Process.DrainOutput())
+        {
+            var wasInterrupted = PracticeGame.IsInterrupted;
+            PracticeGame.ProcessLogLine(line);
+            if (!wasInterrupted && PracticeGame.IsInterrupted) _host.OnGameEvent(CgosGameEvent.PracticeInterrupted);
+        }
 
         if (Game.IsStarted && PracticeGame.IsStarted && Game.GameId == PracticeGame.GameId)
             PracticeGame.Reset();
         PublishPractice();
-        _host.PublishGameInProgress(Game.IsStarted && !Game.IsFinished);
+        _host.PublishGameInProgress(Game.IsStarted && !Game.IsFinished && !Game.IsInterrupted);
         if (Game.IsStarted && Game.GameId != oldGame)
         {
             _host.OnGameEvent(CgosGameEvent.Started);
@@ -223,7 +241,7 @@ internal sealed partial class CgosRuntime : ICgosRuntime
             GoStone.White => PracticeGame.WhiteRemainingTime,
             _ => TimeSpan.Zero
         };
-        _host.PublishPractice(new(!PracticeGame.IsFinished, PracticeGame.GameId,
+        _host.PublishPractice(new(!PracticeGame.IsFinished && !PracticeGame.IsInterrupted, PracticeGame.GameId,
             PracticeGame.GetOpponentName(login), color, PracticeGame.MoveCount, remaining));
     }
 

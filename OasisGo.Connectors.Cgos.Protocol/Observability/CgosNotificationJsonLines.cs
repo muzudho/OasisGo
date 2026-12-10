@@ -38,6 +38,7 @@ public enum CgosRuntimeState
     Closed,
     Error,
     EngineDescription,
+    Reconnecting,
 }
 
 public sealed record CgosRuntimeNotification(
