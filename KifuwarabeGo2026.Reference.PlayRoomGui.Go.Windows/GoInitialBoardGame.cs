@@ -158,5 +158,5 @@ public sealed class GoInitialBoardGame : Game
     }
 
     private void UpdateWindowTitle() =>
-        Window.Title = $"Kifuwarabe Go - {_plan.BoardSize}x{_plan.BoardSize} | {_status} | Click: play, P: pass, Esc: close";
+        Window.Title = $"Oasis Go - {_plan.BoardSize}x{_plan.BoardSize} | {_status} | Click: play, P: pass, Esc: close";
 }

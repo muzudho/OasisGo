@@ -495,7 +495,7 @@ internal sealed class CgosClientOptions
 
     public static void PrintUsage(TextWriter writer)
     {
-        writer.WriteLine("CGOS communication client for Kifuwarabe Go 2026");
+        writer.WriteLine("CGOS communication client for Oasis Go");
         writer.WriteLine();
         writer.WriteLine("Usage:");
         writer.WriteLine("  dotnet run --project OasisGo.Connectors.Cgos.Host -- [options]");

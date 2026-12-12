@@ -27,7 +27,7 @@ public sealed class GoStdioGame : Game
         _ = new GraphicsDeviceManager(this) { PreferredBackBufferWidth = 1080, PreferredBackBufferHeight = 900 };
         IsMouseVisible = true;
         Window.AllowUserResizing = true;
-        Window.Title = "Kifuwarabe Go - Local Match | Click: play, Tab: analysis, P: pass, R: resign, Esc: close";
+        Window.Title = "Oasis Go - Local Match | Click: play, Tab: analysis, P: pass, R: resign, Esc: close";
         Window.KeyDown += OnReviewKeyDown;
     }
 
@@ -47,7 +47,7 @@ public sealed class GoStdioGame : Game
         {
             _reviewing = true;
             _showAnalysis = true;
-            Window.Title = "Kifuwarabe Go - Kifu Review | Arrows: 1 / 10 moves, PgUp / PgDn: 50, Home / End: first / last";
+            Window.Title = "Oasis Go - Kifu Review | Arrows: 1 / 10 moves, PgUp / PgDn: 50, Home / End: first / last";
         }
         if (_session.ShouldExit || keyboard.IsKeyDown(Keys.Escape)) Exit();
         else if (IsActive)
