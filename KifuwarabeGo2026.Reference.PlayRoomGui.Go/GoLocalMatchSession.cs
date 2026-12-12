@@ -96,6 +96,8 @@ public sealed class GoLocalMatchSession
         PlayedMoveCount,
         LastMovePoint);
 
+    public (int BlackArea, int WhiteArea) ScoreArea() => _board.ScoreArea();
+
     public IReadOnlyList<(GoPoint Point, GoStone Stone)> Stones => _board.EnumerateStones().ToArray();
 
     public static GoStone? RoleStone(string roleId) => roleId.ToLowerInvariant() switch
