@@ -1,6 +1,7 @@
 namespace OasisGo.Connectors.Cgos.Gui.Module;
 
 using System.ComponentModel;
+using System.Diagnostics;
 using global::GameOasis.Shared.Gui.Connectors;
 using KifuwarabeGo2026.FormalAdapter.Gtp.Go;
 using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.Connect;
@@ -58,12 +59,14 @@ internal sealed partial class CgosRuntime : ICgosRuntime
     private ConnectorActivity Activity(Connection connection)
     {
         var observation = connection.Observation;
+        var stopped = connection.StoppedByRequest;
         var phase = connection.Process.IsStopping || connection.StopTask is { IsCompleted: false } ? "Stopping"
+            : stopped ? "Disconnected"
             : connection.Status.StartsWith("ERROR", StringComparison.OrdinalIgnoreCase) ? "Error"
             : connection.Status.StartsWith("RECONNECTING", StringComparison.Ordinal) ? "Reconnecting"
             : connection.Process.IsRunning ? observation is { IsStarted: true, IsFinished: false, IsInterrupted: false } ? "Playing" : "Waiting"
             : observation?.IsFinished == true ? "Finished" : "Disconnected";
-        return new(connection.Busy, phase, connection.Status, observation?.MoveCount ?? 0,
+        return new(connection.Busy, phase, stopped ? "STOPPED" : connection.Status, observation?.MoveCount ?? 0,
             connection == _primary && Game.IsStarted);
     }
 
@@ -76,6 +79,7 @@ internal sealed partial class CgosRuntime : ICgosRuntime
             return;
         }
         if (!_context.CanStart(connection.Id) || !_host.AllowConnection()) return;
+        connection.StoppedByRequest = false;
         try
         {
             var profile = _host.Profile();
@@ -115,10 +119,20 @@ internal sealed partial class CgosRuntime : ICgosRuntime
     {
         try
         {
+            if (!connection.Process.IsRunning) return;
             var stopping = connection.Process.StopAsync();
             if (!stopping.IsCompleted) Publish(connection, connection.Player is null ? "ADMIN STOPPING" : "STOPPING");
             await stopping;
-            Publish(connection, connection.Player is null ? "ADMIN STOPPED" : "STOPPED");
+            // The platform's shared process class can return before a force-terminated host exits.
+            var deadline = Stopwatch.StartNew();
+            while (connection.Process.IsRunning)
+            {
+                if (deadline.Elapsed >= TimeSpan.FromSeconds(3))
+                    throw new TimeoutException("The CGOS host did not exit after a stop request.");
+                await Task.Delay(25);
+            }
+            connection.StoppedByRequest = true;
+            Publish(connection, "STOPPED");
         }
         catch (Exception error) when (IsConnectionError(error))
         {
@@ -184,7 +198,8 @@ internal sealed partial class CgosRuntime : ICgosRuntime
         var view = _host.ViewState();
         if (!_hasStarted && !view.Foreground && !HasActiveConnection) return;
         _host.PollWifi();
-        foreach (var connection in _connections) Publish(connection, connection.Process.RefreshStatus());
+        foreach (var connection in _connections)
+            Publish(connection, connection.StoppedByRequest ? "STOPPED" : connection.Process.RefreshStatus());
         _host.PublishAdminPlayers(_admin.Process.GetAdminWaitingPlayers());
 
         var oldGame = Game.GameId;
@@ -261,11 +276,12 @@ internal sealed partial class CgosRuntime : ICgosRuntime
         _ => throw new ArgumentOutOfRangeException(nameof(player))
     };
 
-    private static bool IsConnectionError(Exception error) => error is InvalidOperationException or IOException or Win32Exception;
+    private static bool IsConnectionError(Exception error) => error is InvalidOperationException or IOException or Win32Exception or TimeoutException;
 
     private sealed record Connection(string Id, GoStone? Player, string Label, CgosConnectionProcess Process, CgosGameObservation? Observation)
     {
         public string Status { get; set; } = "READY";
+        public volatile bool StoppedByRequest;
         public Task? StopTask { get; set; }
         public bool Busy => StopTask is { IsCompleted: false } || Process.IsRunning;
     }
