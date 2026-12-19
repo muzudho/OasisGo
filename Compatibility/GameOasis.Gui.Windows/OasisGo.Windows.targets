@@ -1,0 +1,31 @@
+<Project>
+  <ItemGroup>
+    <Compile Include="$(OasisGoRoot)Compatibility/GameOasis.Gui.Windows/**/*.cs" Link="OasisGo/%(RecursiveDir)%(Filename)%(Extension)" />
+    <ProjectReference Include="$(OasisGoRoot)KifuwarabeGo2026.Reference.MatchRunner.Go\KifuwarabeGo2026.Reference.MatchRunner.Go.csproj" />
+    <ProjectReference Include="$(OasisGoRoot)KifuwarabeGo2026.Reference.PlayRoomGui.Go.Windows\KifuwarabeGo2026.Reference.PlayRoomGui.Go.Windows.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="$(OasisGoRoot)OasisGo.Connectors.Cgos.Application/OasisGo.Connectors.Cgos.Application.csproj" />
+    <None Include="$(OasisGoRoot)Compatibility/GameOasis.Gui/Content/GtpEngines/gtp-engine-list.example.json">
+      <Link>Content\GtpEngines\gtp-engine-list.example.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <Target Name="PublishGoPlayRoom" AfterTargets="Publish">
+    <PropertyGroup>
+      <GoPlayRoomProject>$(OasisGoRoot)KifuwarabeGo2026.Reference.PlayRoomGui.Go.Windows\KifuwarabeGo2026.Reference.PlayRoomGui.Go.Windows.csproj</GoPlayRoomProject>
+      <GoPlayRoomPublishDir>$([System.IO.Path]::GetFullPath('$(PublishDir)', '$(MSBuildProjectDirectory)'))</GoPlayRoomPublishDir>
+      <GoPlayRoomArtifactsArgument Condition="'$(UseArtifactsOutput)' == 'true' And '$(ArtifactsPath)' != ''">--artifacts-path &quot;$(ArtifactsPath)&quot;</GoPlayRoomArtifactsArgument>
+    </PropertyGroup>
+    <Message Text="Publishing OasisGo play room and league service to $(GoPlayRoomPublishDir)" Importance="High" />
+    <Exec Condition="'$(RuntimeIdentifier)' == ''" Command="dotnet publish &quot;$(GoPlayRoomProject)&quot; --configuration $(Configuration) --framework net8.0 --self-contained $(SelfContained) -p:DebugType=$(DebugType) -p:DebugSymbols=$(DebugSymbols) --output &quot;$(GoPlayRoomPublishDir)&quot; $(GoPlayRoomArtifactsArgument)" />
+    <Exec Condition="'$(RuntimeIdentifier)' != ''" Command="dotnet publish &quot;$(GoPlayRoomProject)&quot; --configuration $(Configuration) --framework net8.0 --runtime $(RuntimeIdentifier) --self-contained $(SelfContained) -p:DebugType=$(DebugType) -p:DebugSymbols=$(DebugSymbols) --output &quot;$(GoPlayRoomPublishDir)&quot; $(GoPlayRoomArtifactsArgument)" />
+  </Target>
+  <Target Name="PublishCgosCommunication" AfterTargets="Publish">
+    <PropertyGroup>
+      <CgosCommunicationProject>$(OasisGoRoot)OasisGo.Connectors.Cgos.Host\OasisGo.Connectors.Cgos.Host.csproj</CgosCommunicationProject>
+      <CgosCommunicationPublishDir>$(PublishDir)Tools\Cgos\</CgosCommunicationPublishDir>
+    </PropertyGroup>
+    <Message Text="Publishing CGOS communication component to $(CgosCommunicationPublishDir)" Importance="High" />
+    <Exec Condition="'$(RuntimeIdentifier)' == ''" Command="dotnet publish &quot;$(CgosCommunicationProject)&quot; --configuration $(Configuration) --framework net8.0 --self-contained $(SelfContained) -p:DebugType=$(DebugType) -p:DebugSymbols=$(DebugSymbols) --output &quot;$(CgosCommunicationPublishDir)&quot;" />
+    <Exec Condition="'$(RuntimeIdentifier)' != ''" Command="dotnet publish &quot;$(CgosCommunicationProject)&quot; --configuration $(Configuration) --framework net8.0 --runtime $(RuntimeIdentifier) --self-contained $(SelfContained) -p:DebugType=$(DebugType) -p:DebugSymbols=$(DebugSymbols) --output &quot;$(CgosCommunicationPublishDir)&quot;" />
+  </Target>
+</Project>
