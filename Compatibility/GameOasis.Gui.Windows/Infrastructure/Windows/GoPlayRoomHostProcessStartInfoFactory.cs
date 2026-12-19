@@ -16,7 +16,7 @@ internal static partial class PlayRoomHostRegistry
             new GoStdioMatchLauncher(GoPlayRoomHostProcessStartInfoFactory.CreateStdio)));
 
     static partial void AddBundledLeagueServices(List<LeagueServiceRegistration> registrations) =>
-        registrations.Add(new("Go", GoPlayRoomHostProcessStartInfoFactory.ResolveExecutable(),
+        registrations.Add(new(new("Go", "囲碁", "gtp", "黒", "白", 0), GoPlayRoomHostProcessStartInfoFactory.ResolveExecutable(),
             ["gameoasis", "kifuwarabego2026.gui", "kifuwarabego2026.gameoasis.gui", "kifuwarabego2026.gameoasis.gui.windows"],
             ForwardLegacyCommand: true));
 }
