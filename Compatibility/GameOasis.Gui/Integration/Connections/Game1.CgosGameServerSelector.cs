@@ -18,7 +18,7 @@ public partial class Game1
             () => _session.CgosConnectionProfiles,
             profiles =>
             {
-                _lobbyGuiController.SaveCgosConnections(profiles);
+                SaveCgosConnectionProfiles(profiles);
                 _session.SetCgosConnectionProfiles(profiles);
             },
             ApplicationSettingsCgosConnectionStore.Instance.ListPath);

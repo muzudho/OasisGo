@@ -11,6 +11,14 @@ Game Oasis のサブモジュールとしてチェックアウトするか、両
 
 Game Oasis のロビーから同梱の囲碁機能を利用できます。既存のアセンブリ名・プロトコルを維持しています。
 
+## 公開仕様とテストデータ
+
+- [Go Apps 実装リファレンス](PublicDocs/GoApps/README.md)
+- [GTP 原子的指定局面仕様](docs/Dev/CurrentState/AtomicPositionProtocol.md)
+- [SGF 解析情報形式](docs/Dev/CurrentState/SgfAnalysisFormat.md)
+- [GTP・CGOS・SGF 回帰ベクトル](Conformance/FormalAdapters/v1/README.md)
+- [Game Oasis プレイルーム・ローカルリーグ登録仕様](https://github.com/muzudho/KifuwarabeGo2026/blob/master/docs/Dev/CurrentState/LocalApplications.md)
+
 ## ローカル対局設定画面
 
 [`LocalMatchScreen`](KifuwarabeGo2026.Reference.PlayRoomGui.Go.MonoGame/LocalMatch/LocalMatchScreen.cs) は、大会選択、対局ルール、プレイヤー選択、ランダムシード、棋譜入力、対局開始を配置する MonoGame の画面です。ホストから `LocalMatchSetupView` を受け取り、対局開始や棋譜、シードなどのクリック操作を `LocalMatchSetupAction` として返します。
@@ -20,3 +28,5 @@ Game Oasis のロビーから同梱の囲碁機能を利用できます。既存
 ## Game Oasis ロビーとの接続
 
 大会ルール、盤面編集、棋譜レビュー、CGOS、ポン抜き、GTP の既存ロビー画面は [互換ソース](Compatibility/README.md) として OasisGo で管理しています。共有 UI 部品は Game Oasis を利用します。
+
+ロビーでのCGOS接続設定の読み書き、観戦画面の入力・描画、囲碁の盤面投影と旧エンジン参加設定形式もこの互換ソースが所有します。ローカルリーグのGTPプロトコル確認は囲碁プレイルームホストの確認コマンドが担当します。

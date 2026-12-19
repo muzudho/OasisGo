@@ -391,7 +391,7 @@ public partial class Game1
         }
 
         _session.SaveCgosConnectionEditDraft(profile);
-        _lobbyGuiController.SaveCgosConnections(_session.CgosConnectionProfiles);
+        SaveCgosConnectionProfiles(_session.CgosConnectionProfiles);
         return true;
     }
 
@@ -657,7 +657,7 @@ public partial class Game1
             if (editor.HasChanges)
             {
                 var profiles = _session.CommitCgosConnectionOrderEditor();
-                _lobbyGuiController.SaveCgosConnections(profiles);
+                SaveCgosConnectionProfiles(profiles);
             }
             else _session.CancelCgosConnectionOrderEditor();
             return true;

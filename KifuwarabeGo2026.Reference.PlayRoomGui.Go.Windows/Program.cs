@@ -1,6 +1,10 @@
 using System.Text.Json;
 using KifuwarabeGo2026.Reference.PlayRoomGui.Go.Windows;
 using GameOasis.Shared.LocalApplications;
+using KifuwarabeGo2026.FormalAdapter.Gtp;
+
+if (args is [EngineProtocolServiceRequest.Command, var protocolRequest])
+    return LocalApplicationEngineProtocolService.RunAsync(protocolRequest, GoEngineProtocol.Id, GoEngineProtocol.CheckAsync).GetAwaiter().GetResult();
 
 if (args is [LeagueGameRequest.Command, var leagueRequest])
     return LocalLeague.RunMatch(leagueRequest, GoLeagueMatchService.Play).GetAwaiter().GetResult();

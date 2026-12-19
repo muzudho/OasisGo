@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\KifuwarabeGo2026.Reference.PlayDomain.Go\KifuwarabeGo2026.Reference.PlayDomain.Go.csproj" />
+    <ProjectReference Include="$(GameOasisRoot)GameOasis.Shared/GameOasis.Shared.csproj" />
   </ItemGroup>
 </Project>
