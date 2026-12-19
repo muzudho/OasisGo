@@ -1057,7 +1057,7 @@ public partial class Game1
                 Directory.CreateDirectory(directory);
                 var path = Path.Combine(directory, Path.GetFileName(fileName));
                 WriteAutoSavedSgf(path, sgf);
-                global::GameOasis.Shared.GameRecords.GameRecordStorage.ReportUsedDirectory("builtin.oasis-go." + use, directory);
+                global::GameOasis.Shared.GameRecords.GameRecordStorage.ReportUsedDirectory(OasisGoRecordFolders.RoomId(use), directory);
                 _session.SetSgfAutoSaveStatus("AUTO SAVED");
                 GuiOperationLog.User("Automatically saved SGF", path);
                 return true;
