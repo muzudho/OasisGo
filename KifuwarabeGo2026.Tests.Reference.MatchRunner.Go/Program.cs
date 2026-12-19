@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json;
+using GameOasis.Shared.LocalApplications;
+using KifuwarabeGo2026.FormalAdapter.Sgf.Go;
 using KifuwarabeGo2026.GameOasis.Contracts.Common;
 using KifuwarabeGo2026.GameOasis.Contracts.PlayRoom;
 using KifuwarabeGo2026.PlayRoom.Launching;
@@ -31,6 +33,7 @@ internal static class Program
                 Check(completed.IsNormalExit && completed.Match is { Status: MatchCompletionStatus.Finished, WinnerRoleId: "white" },
                     completed.Message + " " + completed.Diagnostic);
                 Console.WriteLine("PASS official runner -> official host -> two GTP players -> scored completion");
+                if (args[0] == "--real-host") await CheckLeagueHostAsync(Path.GetFullPath(args[1]));
                 return 0;
             }
             foreach (var scenario in new[] { "passes", "capture", "resign", "close", "stale", "wrong-role", "bad-id", "crash", "no-exit", "ai", "analysis", "review", "cancel" })
@@ -60,6 +63,60 @@ internal static class Program
             return 0;
         }
         catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
+    }
+
+    private static async Task CheckLeagueHostAsync(string host)
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "oasis-go-league-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            LeaguePlayer Player(string id) => new(id, id, "dotnet",
+                "\"" + Assembly.GetExecutingAssembly().Location + "\" --gtp", AppContext.BaseDirectory,
+                new Dictionary<string, string>());
+            var requestPath = Path.Combine(directory, "match.json");
+            var request = new LeagueGameRequest(LeagueGameRequest.Version, Environment.ProcessId,
+                Player("black"), Player("white"), Path.Combine(directory, "records"));
+
+            async Task<LeagueGameResult> Run(LeagueGameRequest job, int expectedExitCode)
+            {
+                LocalLeague.Write(requestPath, job);
+                var start = new ProcessStartInfo("dotnet") { UseShellExecute = false, CreateNoWindow = true };
+                start.ArgumentList.Add(host);
+                start.ArgumentList.Add(LeagueGameRequest.Command);
+                start.ArgumentList.Add(requestPath);
+                using var process = Process.Start(start) ?? throw new Exception("Could not start the Go league service.");
+                using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(120));
+                try { await process.WaitForExitAsync(deadline.Token); }
+                finally
+                {
+                    if (!process.HasExited)
+                    {
+                        process.Kill(entireProcessTree: true);
+                        await process.WaitForExitAsync();
+                    }
+                }
+                Check(process.ExitCode == expectedExitCode, "Unexpected Go league host exit code: " + process.ExitCode);
+                return LocalLeague.Read<LeagueGameResult>(LocalLeague.ResultPath(requestPath));
+            }
+
+            var result = await Run(request, 0);
+            Check(result.Outcome == LeagueOutcome.SecondWin && !result.FileOperationFailed &&
+                result.RecordPath == Path.Combine(request.RecordDirectory, "game.sgf"), "Go league result");
+            var record = SgfGoGameRecordConverter.Parse(File.ReadAllText(result.RecordPath!));
+            Check(record.BoardSize == 9 && record.Komi == 7m && record.RuleName == "Chinese" &&
+                record.BlackPlayerName == "black" && record.WhitePlayerName == "white" &&
+                record.Result == "W+7" && record.Moves.Count == 2 && record.Moves.All(move => move.Point is null),
+                "Go league SGF must keep the league's rules, players, passes and result");
+
+            var blocked = Path.Combine(directory, "blocked");
+            File.WriteAllText(blocked, "not a directory");
+            var failure = await Run(request with { RecordDirectory = blocked }, 1);
+            Check(failure.FileOperationFailed && failure.Outcome is null && failure.RecordPath is null,
+                "The migrated league service must report file failures for discarded games.");
+            Console.WriteLine("PASS official Go league service -> two GTP players -> SGF/result and file failure notification");
+        }
+        finally { Directory.Delete(directory, recursive: true); }
     }
 
     private static ProcessStartInfo Child(params string[] args)

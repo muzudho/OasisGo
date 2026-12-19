@@ -1,5 +1,9 @@
 using System.Text.Json;
 using KifuwarabeGo2026.Reference.PlayRoomGui.Go.Windows;
+using GameOasis.Shared.LocalApplications;
+
+if (args is [LeagueGameRequest.Command, var leagueRequest])
+    return LocalLeague.RunMatch(leagueRequest, GoLeagueMatchService.Play).GetAwaiter().GetResult();
 
 if (args.SequenceEqual(new[] { "--stdio" }) || args.SequenceEqual(new[] { "--stdio-contract-smoke" }))
     return GoStdioHost.Run(args[0] == "--stdio-contract-smoke");
