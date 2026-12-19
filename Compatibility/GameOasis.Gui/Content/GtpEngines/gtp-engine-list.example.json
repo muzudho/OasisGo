@@ -3,7 +3,6 @@
     {
       "displayName": "Example GTP Engine",
       "defaultCgosLoginName": "",
-      "defaultCgosPlainTextPassword": "",
       "executablePath": "C:\\Path\\To\\YourGtpEngine.exe",
       "workingDirectory": "C:\\Path\\To",
       "arguments": "",

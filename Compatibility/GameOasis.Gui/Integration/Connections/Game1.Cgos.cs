@@ -211,7 +211,55 @@ public partial class Game1
     private void ToggleCgosAdminProcess() => CgosRuntime?.Toggle(null);
     private void OpenCgosPlayerConnectionLog(GoStone stone) => CgosRuntime?.OpenLog(stone, tail: false);
 
-    private void ToggleCgosPlayerConnectionProcess(GoStone stone) => CgosRuntime?.Toggle(stone);
+    private void ToggleCgosPlayerConnectionProcess(GoStone stone)
+    {
+        var runtime = CgosRuntime;
+        if (runtime is null) return;
+        if (runtime.IsRunning(stone))
+        {
+            runtime.Toggle(stone);
+            return;
+        }
+
+        var loginName = _session.GetCgosCredential(stone, CgosPlayerCredentialField.LoginName);
+        var password = _session.GetCgosCredential(stone, CgosPlayerCredentialField.Password);
+        if (string.IsNullOrWhiteSpace(loginName) || string.IsNullOrEmpty(password))
+        {
+            var field = string.IsNullOrWhiteSpace(loginName)
+                ? CgosPlayerCredentialField.LoginName : CgosPlayerCredentialField.Password;
+            _cgosCredentialTextBox.Begin(_session.GetCgosCredential(stone, field));
+            _session.BeginCgosCredentialEdit(stone, field, _cgosCredentialTextBox.CaretIndex);
+            SyncCgosCredentialSelection();
+            ShowMessage(field == CgosPlayerCredentialField.Password
+                ? "パスワードを入力して、CONNECT を押してください。"
+                : "名前とパスワードを入力して、CONNECT を押してください。", "CGOS");
+            return;
+        }
+
+        var target = _session.GetSelectedCgosClientIdentityProfile(stone);
+        if (target is not null && (target.LoginName == loginName || string.IsNullOrWhiteSpace(target.LoginName)) &&
+            (target.LoginPass != password || target.LoginName != loginName))
+        {
+            var profiles = _session.ClientIdentityProfiles.Select(profile => profile.Clone()).ToArray();
+            var updated = profiles.Single(profile => profile.Id == target.Id);
+            updated.LoginName = loginName;
+            updated.LoginPass = password;
+            try
+            {
+                _lobbyGuiController.SaveClientIdentities(profiles);
+                var saved = _session.ClientIdentityProfiles.Single(profile => profile.Id == target.Id);
+                saved.LoginName = loginName;
+                saved.LoginPass = password;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                ShowMessage("パスワードの保存に失敗しました。設定を読み直してから再試行してください。", "CGOS");
+                return;
+            }
+        }
+
+        runtime.Toggle(stone);
+    }
     private void TailCgosPlayerConnectionLog(GoStone stone) => CgosRuntime?.OpenLog(stone, tail: true);
 
     private void RefreshCgosWifiConnection()
