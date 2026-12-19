@@ -22,10 +22,7 @@ public static class GtpEngineCatalogDocumentCodec
         {
             var profile = document.GtpParticipationDefaults.TryGetValue(registration.Id, out var defaults)
                 ? defaults.Deserialize<GtpEngineProfile>(JsonOptions) ?? new() : new GtpEngineProfile();
-            profile.Id = registration.Id; profile.DisplayName = registration.DisplayName;
-            profile.ExecutablePath = registration.ExecutablePath; profile.WorkingDirectoryModel = registration.WorkingDirectoryModel;
-            profile.Arguments = registration.Arguments;
-            profile.VerifiedEngineProtocols = registration.VerifiedEngineProtocols;
+            registration.CopyRegistrationTo(profile);
             return profile;
         }).ToList();
         var requiresSave = profiles.Any(profile => string.IsNullOrWhiteSpace(profile.Id));

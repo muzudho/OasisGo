@@ -9,6 +9,12 @@ public sealed class GoEngineCatalogFormat : IEngineCatalogFormat<GtpEngineProfil
     public static GoEngineCatalogFormat Instance { get; } = new();
     public GtpEngineProfile Normalize(GtpEngineProfile profile, string directory) => GtpEngineProfilePolicy.Normalize(profile, directory);
     public GtpEngineProfile Copy(GtpEngineProfile profile) => profile.Clone();
+    public GtpEngineProfile WithRegistration(EngineRegistration registration, GtpEngineProfile? existing)
+    {
+        var profile = existing?.Clone() ?? new GtpEngineProfile();
+        registration.CopyRegistrationTo(profile);
+        return profile;
+    }
 
     public EngineCatalogReadResult<GtpEngineProfile> Read(ICatalogDocumentStore store, string listPath)
     {

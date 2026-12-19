@@ -87,7 +87,7 @@ public partial class Game1
         try
         {
             var seeds = _session.ApplyPonnukiRandomSeedsAtStart();
-            _lobbyGuiController.SaveGtpEngines(_session.GtpEngineProfiles);
+            SaveGoParticipationProfiles(_session.GtpEngineProfiles);
             var provider = _session.GetPonnukiProviderProfileForStart(seeds.Provider);
             StopPonnukiProviderGame();
             _ponnukiProviderGameSession = new PonnukiProviderGameSession(provider);
@@ -343,7 +343,7 @@ public partial class Game1
             if (_session.IsGtpEngineGuiOptionsDialogDirty)
             {
                 var profiles = _session.CommitAppProviderGameSettingsDialog();
-                _lobbyGuiController.SaveGtpEngines(profiles);
+                SaveGoParticipationProfiles(profiles);
                 GuiOperationLog.User("Saved App Provider game settings", "app=ponnuki; role=provider");
             }
             else _session.CancelAppProviderGameSettingsDialog();
