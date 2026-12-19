@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\KifuwarabeGo2026.GameOasis.Contracts\KifuwarabeGo2026.GameOasis.Contracts.csproj" />
+    <ProjectReference Include="$(GameOasisRoot)KifuwarabeGo2026.GameOasis.Contracts/KifuwarabeGo2026.GameOasis.Contracts.csproj" />
     <ProjectReference Include="..\KifuwarabeGo2026.Reference.PlayDomain.Go\KifuwarabeGo2026.Reference.PlayDomain.Go.csproj" />
   </ItemGroup>
 </Project>

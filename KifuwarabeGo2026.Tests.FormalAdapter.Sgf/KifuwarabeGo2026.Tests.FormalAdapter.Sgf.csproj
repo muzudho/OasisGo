@@ -9,6 +9,6 @@
     <ProjectReference Include="..\KifuwarabeGo2026.FormalAdapter.Sgf\KifuwarabeGo2026.FormalAdapter.Sgf.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\Conformance\FormalAdapters\v1\sgf-*.sgf" Link="Vectors\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(GameOasisRoot)Conformance/FormalAdapters\v1\sgf-*.sgf" Link="Vectors\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

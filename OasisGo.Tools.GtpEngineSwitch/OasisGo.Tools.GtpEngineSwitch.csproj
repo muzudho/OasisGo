@@ -8,6 +8,6 @@
     <AssemblyName>KifuwarabeGo2026.Tools.GtpEngineSwitch</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../GameOasis.Shared/GameOasis.Shared.csproj" />
+    <ProjectReference Include="$(GameOasisRoot)GameOasis.Shared/GameOasis.Shared.csproj" />
   </ItemGroup>
 </Project>

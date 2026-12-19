@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <GameOasisRoot Condition="'$(GameOasisRoot)' == '' And Exists('$(MSBuildThisFileDirectory)../GameOasis.Shared/GameOasis.Shared.csproj')">$(MSBuildThisFileDirectory)../</GameOasisRoot>
+    <GameOasisRoot Condition="'$(GameOasisRoot)' == ''">$(MSBuildThisFileDirectory)../KifuwarabeGo2026/</GameOasisRoot>
+    <RestoreAdditionalProjectSources>$(RestoreAdditionalProjectSources);$(GameOasisRoot)LocalPackages/StationeryUI</RestoreAdditionalProjectSources>
+  </PropertyGroup>
+  <Import Project="$(GameOasisRoot)Directory.Build.props" />
+</Project>
