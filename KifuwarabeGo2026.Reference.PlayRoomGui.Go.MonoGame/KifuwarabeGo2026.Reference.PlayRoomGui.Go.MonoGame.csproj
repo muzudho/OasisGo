@@ -9,6 +9,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\KifuwarabeGo2026.Reference.PlayRoomGui.Go\KifuwarabeGo2026.Reference.PlayRoomGui.Go.csproj" />
+    <ProjectReference Include="../OasisGo.TournamentRules/OasisGo.TournamentRules.csproj" />
     <ProjectReference Include="$(GameOasisRoot)KifuwarabeGo2026.StationeryUI/KifuwarabeGo2026.StationeryUI.csproj" />
   </ItemGroup>
 </Project>
