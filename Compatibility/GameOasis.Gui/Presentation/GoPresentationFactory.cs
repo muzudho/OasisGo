@@ -57,7 +57,7 @@ internal static class GoPresentationFactory
         var popupTrendChartRenderer = new PopupTrendChartRenderer(moveTrendChartRenderer);
         var gtpEngineRenderer = new GtpEngineRenderer(graphicsDevice, canvas.SpriteBatch, canvas.Font, textRasterizer);
         var cgosSharedUi = new CgosSharedUi(
-            (draw, state, mouse) => KifuwarabeGo2026.GameOasis.Gui.Presentation.Shared.SelectEntry.SelectEntryPresenter.Default.Draw(draw, (GoAppSession)state, mouse),
+            (draw, state, mouse) => KifuwarabeGo2026.GameOasis.Gui.Presentation.Shared.SelectEntry.GoSelectEntryPresentation.Draw(draw, (GoAppSession)state, mouse),
             (draw, state, mouse) => EditEntryProfile.Default.Draw(draw, (GoAppSession)state, mouse, HeadUpDisplayComponent.Default.StickyNoteScreen),
             (draw, state, mouse) => KifuwarabeGo2026.GameOasis.Gui.Presentation.Shared.EntryProfiles.EntryProfilesPresenter.Default.DrawPanels(draw, (GoAppSession)state, mouse),
             (draw, state, mouse) => gtpEngineRenderer.Draw(draw, (GoAppSession)state, mouse),

@@ -68,7 +68,7 @@ public sealed class GoPresentationRenderer : System.IDisposable
         _titleScreenRenderer.Draw(_drawingContext, mousePoint, lobby,
             () => _ponnukiProviderSelectionRenderer.Draw(
                 _drawingContext, session, mousePoint, appProviderTabIndex, isAppProviderLoading));
-        SelectEntryPresenter.Default.Draw(_drawingContext, session, mousePoint);
+        GoSelectEntryPresentation.Draw(_drawingContext, session, mousePoint);
         EditEntryProfile.Default.Draw(
             _drawingContext, session, mousePoint, HeadUpDisplayComponent.Default.StickyNoteScreen);
         EntryProfilesPresenter.Default.DrawPanels(_drawingContext, session, mousePoint);
@@ -184,7 +184,7 @@ public sealed class GoPresentationRenderer : System.IDisposable
             else if (session.CanOpenLocalChartPopup || session.CurrentMode.Kind == GoAppModeKind.Reviewing)
                 _popupTrendChartRenderer.DrawReplayEditIconButton(_drawingContext, backgroundMousePoint);
             TournamentRulesPresenter.Default.Draw(_drawingContext, session, mousePoint);
-            SelectEntryPresenter.Default.Draw(_drawingContext, session, mousePoint);
+            GoSelectEntryPresentation.Draw(_drawingContext, session, mousePoint);
             EditEntryProfile.Default.Draw(_drawingContext, session, mousePoint, HeadUpDisplayComponent.Default.StickyNoteScreen);
             EntryProfilesPresenter.Default.DrawPanels(_drawingContext, session, mousePoint);
             _gtpEngineRenderer.Draw(_drawingContext, session, mousePoint);

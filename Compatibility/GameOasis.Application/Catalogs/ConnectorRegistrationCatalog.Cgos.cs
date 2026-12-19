@@ -8,6 +8,7 @@ public sealed partial class ConnectorRegistrationCatalog
     {
         Transport = CgosTransport,
         UpdateSource = new("muzudho/KifuwarabeGo2026", "cgos-connector-v", "CGOS-Connector"),
+        LogFolder = "Cgos",
     };
 
     static partial void AddBundledDefinitions(List<ConnectorRegistration> registrations) => registrations.Add(BundledCgos);
