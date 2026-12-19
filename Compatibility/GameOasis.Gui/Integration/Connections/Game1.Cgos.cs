@@ -76,7 +76,6 @@ using KifuwarabeGo2026.Reference.PlayRoomGui.Go;
 
 public partial class Game1
 {
-    private bool IsCgosConnectorRegistered => _lobbyGuiController.Connectors?.IsCgosRegistered ?? true;
 
     /// <summary>
     /// CGOS 観戦・結果画面で、通信を伴わないローカル表示操作を処理します。

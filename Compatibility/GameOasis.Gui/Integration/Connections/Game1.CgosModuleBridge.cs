@@ -12,6 +12,7 @@ using KifuwarabeGo2026.GameOasis.Application.Catalogs;
 using KifuwarabeGo2026.GameOasis.Application.Profiles;
 using KifuwarabeGo2026.GameOasis.Gui.Application;
 using KifuwarabeGo2026.GameOasis.Gui.Infrastructure.Logging;
+using KifuwarabeGo2026.LobbyGui.Application;
 using OasisGo.Connectors.Cgos.Gui;
 
 public partial class Game1
@@ -20,6 +21,55 @@ public partial class Game1
         ? _connectorModules.GetValueOrDefault(package.Id) : null;
     private ICgosGuiPresentation? CgosUi => CgosModule as ICgosGuiPresentation;
     private ICgosRuntime? CgosRuntime => CgosUi?.Runtime;
+
+    partial void DismissBuiltInConnectorNotifications() => CgosRuntime?.DismissNotification();
+
+    private void DrawCgosModule(ICgosGuiPresentation module, Point mouse)
+    {
+        if (_presentationServices is not { } presentation) return;
+        if (_session.CgosConnectionFlowKind is CgosConnectionFlowKind.Watching or CgosConnectionFlowKind.Result)
+            presentation.Presentation.DrawCgosWatch(module, _session, _cgosGameObservation, mouse);
+        else if (_session.CgosConnectionFlowKind == CgosConnectionFlowKind.ConnectionStart)
+            presentation.Presentation.DrawCgosLogin(module, _session, mouse);
+    }
+
+    static partial void ConfigureBuiltInConnectorModule(ConnectorRegistration package,
+        ref IReadOnlySet<string>? sharedAssemblies, ref Func<string?>? fallbackManifest)
+    {
+        if (package.Id != ConnectorRegistrationCatalog.CgosId) return;
+        sharedAssemblies = CgosGuiHost.SharedAssemblies;
+        fallbackManifest = FindBundledCgosGuiManifest;
+    }
+
+    partial void ResolveBuiltInConnectorService(string registrationId, Type type, ref object? service)
+    {
+        if (registrationId == ConnectorRegistrationCatalog.CgosId && type == typeof(CgosGuiHost))
+            service = CreateCgosGuiHost();
+    }
+
+    partial void ConfigureBuiltInConnectorHomeItems(List<LobbyHomeItem> items, HashSet<string> represented)
+    {
+        if (_lobbyGuiController.Connectors?.Cgos is { } cgos)
+            represented.Add(cgos.Id);
+        else
+            items.RemoveAll(item => item.Target == LobbyHomeTarget.OnlineMatch);
+    }
+
+    partial void OpenBuiltInOnlineMatch()
+    {
+        GuiOperationLog.User("Pressed CGOS button", "Navigate from title to CGOS connection selection");
+        if (_lobbyGuiController.Connectors?.Cgos is { } package) OpenConnectorModule(package.Id);
+    }
+
+    partial void OnBuiltInConnectorUpdateFailed(ConnectorRegistration? source)
+    {
+        if (source?.Id == ConnectorRegistrationCatalog.CgosId &&
+            _session.UseKind == GoAppUseKind.CgosClient && CgosUi is null)
+        {
+            ReturnToLobbyWithConnections();
+            ShowMessage(_connectorRegistrationMessage, ConnectorRegistrationCatalog.BundledCgos.DisplayName);
+        }
+    }
 
     private static string? FindBundledCgosGuiManifest()
     {
