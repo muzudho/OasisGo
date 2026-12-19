@@ -955,7 +955,8 @@ public sealed class CgosConnectionProcess : IDisposable
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null)
         {
-            if (File.Exists(Path.Combine(directory.FullName, "KifuwarabeGo2026.slnx")))
+            if (File.Exists(Path.Combine(directory.FullName, "KifuwarabeGo2026.slnx")) ||
+                File.Exists(Path.Combine(directory.FullName, "OasisGo.slnx")))
             {
                 return directory.FullName;
             }
@@ -995,8 +996,11 @@ public sealed class CgosConnectionProcess : IDisposable
 #else
         const string buildConfiguration = "Release";
 #endif
+        var sourceRoot = File.Exists(Path.Combine(repositoryRoot, "OasisGo.slnx"))
+                ? repositoryRoot
+                : Path.Combine(repositoryRoot, "OasisGo");
         return Path.Combine(
-            repositoryRoot,
+            sourceRoot,
             "OasisGo.Connectors.Cgos.Host",
             "bin",
             buildConfiguration,
