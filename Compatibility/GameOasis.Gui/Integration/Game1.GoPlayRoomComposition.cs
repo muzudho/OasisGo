@@ -93,6 +93,7 @@ public partial class Game1
                 return true;
             case LobbyHomeAction.OpenCaptureGame:
                 GuiOperationLog.User("Opened Casual Apps entry", $"page={_lobbyInput.CurrentPage}");
+                if (_session.AppProviderCapabilityStatus == "NOT CHECKED") RecheckPonnukiProvider();
                 return true;
             default:
                 return false;
@@ -104,7 +105,7 @@ public partial class Game1
         if (_lobbyInput.CurrentPage != LobbyPage.CaptureGame) return false;
         if (PonnukiProviderSelectionScreen.Default.IsProviderLinkHit(point))
         {
-            BeginOpenAppProviderGtpEngineSelectionDialog("ponnuki");
+            OpenAppProviderGtpEngineSelectionDialog("ponnuki");
             return true;
         }
         if (_session.CanUseSelectedAppProvider && !_session.IsAppProviderCapabilityCheckRunning &&
@@ -146,7 +147,6 @@ public partial class Game1
     private int? _lastAutoSavedCgosGameId;
     private int? _lastAutoSavedCgosPracticeGameId;
     private PonnukiProviderGameSession? _ponnukiProviderGameSession;
-    private Task<GtpEngineAppCompatibility[]>? _appProviderSelectionLoadTask;
     private Task<GtpEngineAppCompatibility[]>? _gtpEngineSelectionLoadTask;
     private Task<PonnukiPositionProvider.GameSettingsEvaluation>? _appProviderSettingsEvaluationTask;
 
@@ -158,12 +158,7 @@ public partial class Game1
         _session.SetEntryProfiles(_lobbyViewState.Entries);
         _session.SetClientIdentityProfiles(_lobbyViewState.ClientIdentities);
         ApplicationSettings.Current.LastSelectedAppProviderEnginePaths.TryGetValue("ponnuki", out var lastPonnukiProviderPath);
-        if (_session.RestoreAppProviderEngine(lastPonnukiProviderPath) && _session.CanUseSelectedAppProvider)
-        {
-            _session.SetAppProviderCapability(false, "CHECKING PROVIDER...");
-            _restoredAppProviderCheckPath = _session.SelectedAppProviderEngine.ExecutablePath;
-            _restoredAppProviderCheckTask = PonnukiPositionProvider.CheckCapabilityAsync(_session.SelectedAppProviderEngine);
-        }
+        _session.RestoreAppProviderEngine(lastPonnukiProviderPath);
         InitializePlayRoomConnectionProfiles();
         RefreshBuiltInRecordStorage();
         PublishBuiltInRecordFolders();

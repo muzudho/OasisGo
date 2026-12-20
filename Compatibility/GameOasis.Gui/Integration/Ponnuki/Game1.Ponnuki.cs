@@ -168,20 +168,19 @@ public partial class Game1
 
     private void RecheckPonnukiProvider()
     {
-        try
+        if (!_session.CanUseSelectedAppProvider)
         {
-            var provider = _session.SelectedAppProviderEngine;
-            var result = PonnukiPositionProvider.CheckCapabilityAsync(provider).GetAwaiter().GetResult();
-            _session.SetAppProviderCapability(result.IsSupported, result.Message);
-            GuiOperationLog.User(
-                "Rechecked App Provider",
-                $"app=ponnuki; engine={provider.DisplayName}; supported={result.IsSupported}");
+            if (_session.HasSelectedAppProviderEngine)
+                _session.SetAppProviderCapability(false, "EXECUTABLE NOT FOUND");
+            return;
         }
-        catch (Exception ex)
-        {
-            _session.SetAppProviderCapability(false, $"CHECK FAILED: {ex.Message}");
-            ApplicationErrorLog.Write("APP PROVIDER CHECK", "Could not check the Ponnuki App Provider capability.", ex);
-        }
+        var provider = _session.SelectedAppProviderEngine;
+        _session.SetAppProviderCapability(false, "CHECKING PROVIDER...");
+        if (_restoredAppProviderCheckTask is not null) return;
+        _restoredAppProviderCheckPath = provider.ExecutablePath;
+        _restoredAppProviderCheckId = provider.Id;
+        _restoredAppProviderCheckFingerprint = provider.GetLaunchConfiguration().GetFingerprint();
+        _restoredAppProviderCheckTask = Task.Run(() => PonnukiPositionProvider.CheckCapabilityAsync(provider));
     }
 
     private void UpdateAppProviderSelectionKeyboard(KeyboardState keyboard)
@@ -194,7 +193,7 @@ public partial class Game1
 
         var enabled = new[]
         {
-            _appProviderSelectionLoadTask is null,
+            true,
             _session.CanUseSelectedAppProvider && !_session.IsAppProviderCapabilityCheckRunning,
             _session.CanStartSelectedAppProvider,
             true,
@@ -247,37 +246,10 @@ public partial class Game1
 
     private void OpenAppProviderGtpEngineSelectionDialog(string appId)
     {
-        RefreshGtpEngineAppCompatibilities(appId, "provider");
+        _selectedPonnukiPlayerCheck = null;
+        _gtpEngineSelectionLoadTask = null;
+        _session.PreparePonnukiEngineChoices();
         _session.OpenAppProviderGtpEngineSelectionDialog(appId);
-    }
-
-    private void BeginOpenAppProviderGtpEngineSelectionDialog(string appId)
-    {
-        if (_appProviderSelectionLoadTask is not null) return;
-        _appProviderSelectionLoadAppId = appId;
-        var checks = _session.GtpEngineProfiles
-            .Select(profile => GtpEngineAppCompatibilityProbe.CheckAsync(profile, appId, "provider"))
-            .ToArray();
-        _appProviderSelectionLoadTask = Task.WhenAll(checks);
-        GuiOperationLog.User("Loading App Provider engines", $"app={appId}; engines={checks.Length}");
-    }
-
-    private void CompleteAppProviderSelectionLoading()
-    {
-        var task = _appProviderSelectionLoadTask;
-        if (task is null || !task.IsCompleted) return;
-        _appProviderSelectionLoadTask = null;
-        try
-        {
-            _session.SetGtpEngineAppCompatibilities(task.GetAwaiter().GetResult());
-            if (_session.UseKind is null && _lobbyInput.CurrentPage == LobbyPage.CaptureGame)
-                _session.OpenAppProviderGtpEngineSelectionDialog(_appProviderSelectionLoadAppId);
-        }
-        catch (Exception ex)
-        {
-            ApplicationErrorLog.Write("APP PROVIDER SELECTION", "Could not inspect App Provider engines.", ex);
-            ShowMessage(ex.Message, "App Provider engines");
-        }
     }
 
     private void CompleteRestoredAppProviderCheck()
@@ -288,22 +260,30 @@ public partial class Game1
         try
         {
             var result = task.GetAwaiter().GetResult();
-            if (!_session.HasSelectedAppProviderEngine ||
-                !string.Equals(_session.SelectedAppProviderEngine.ExecutablePath, _restoredAppProviderCheckPath, StringComparison.OrdinalIgnoreCase))
+            if (!IsCurrentProviderCheck())
                 return;
             _session.SetAppProviderCapability(result.IsSupported, result.Message);
             GuiOperationLog.App(
-                "Automatically checked restored App Provider",
+                "Checked App Provider",
                 $"app=ponnuki; engine={_session.SelectedAppProviderEngine.DisplayName}; supported={result.IsSupported}");
         }
         catch (Exception ex)
         {
-            if (_session.HasSelectedAppProviderEngine &&
-                string.Equals(_session.SelectedAppProviderEngine.ExecutablePath, _restoredAppProviderCheckPath, StringComparison.OrdinalIgnoreCase))
+            if (IsCurrentProviderCheck())
                 _session.SetAppProviderCapability(false, $"CHECK FAILED: {ex.Message}");
-            ApplicationErrorLog.Write("APP PROVIDER CHECK", "Could not automatically check the restored Ponnuki Provider.", ex);
+            ApplicationErrorLog.Write("APP PROVIDER CHECK", "Could not check the Ponnuki Provider.", ex);
+        }
+        finally
+        {
+            if (!IsCurrentProviderCheck() && _session.IsAppProviderCapabilityCheckRunning)
+                RecheckPonnukiProvider();
         }
     }
+
+    private bool IsCurrentProviderCheck() => _session.HasSelectedAppProviderEngine &&
+        _session.SelectedAppProviderEngine.Id == _restoredAppProviderCheckId &&
+        string.Equals(_session.SelectedAppProviderEngine.ExecutablePath, _restoredAppProviderCheckPath, StringComparison.OrdinalIgnoreCase) &&
+        _session.SelectedAppProviderEngine.GetLaunchConfiguration().GetFingerprint() == _restoredAppProviderCheckFingerprint;
 
     private void TryHandleAppProviderGameSettingsClick(Point point)
     {

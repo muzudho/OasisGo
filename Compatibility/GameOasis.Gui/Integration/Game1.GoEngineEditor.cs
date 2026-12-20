@@ -125,6 +125,7 @@ public partial class Game1
 
         if (!_session.IsGtpEngineManagement && command == SharedEngineSelectorCommand.Use)
         {
+            if (BeginSelectedPonnukiPlayerCheck()) return true;
             if (_session.CanCommitGtpEngineSelection)
             {
                 var selectionPurpose = _session.EngineSelectionPurpose;

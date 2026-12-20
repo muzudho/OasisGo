@@ -50,7 +50,27 @@ public sealed partial class GoAppSession
         index < _gtpEngineProfiles.Count &&
         (IsGtpEngineSelectionForCgos
             ? CgosEngineChoice(_gtpEngineProfiles[index].Id).Priority < 3
-            : index < _gtpEngineAppCompatibilities.Count && _gtpEngineAppCompatibilities[index].CanSelect);
+            : index < _gtpEngineAppCompatibilities.Count && (_gtpEngineAppCompatibilities[index].CanSelect ||
+                GtpEngineSelectionAppId == "ponnuki" && _gtpEngineAppCompatibilities[index].Kind == GtpEngineAppCompatibilityKind.Unchecked));
+
+    public void PreparePonnukiEngineChoices()
+    {
+        SetGtpEngineAppCompatibilities(_gtpEngineProfiles.Select(profile =>
+            GtpEngineExecutableGuard.IsGuiApplication(profile)
+                ? new GtpEngineAppCompatibility(GtpEngineAppCompatibilityKind.CheckFailed, GtpEngineExecutableGuard.GuiSelectedMessage)
+                : profile.GetLaunchConfiguration().GetFingerprint() is null
+                    ? new(GtpEngineAppCompatibilityKind.CheckFailed, "EXECUTABLE NOT FOUND")
+                    : new(GtpEngineAppCompatibilityKind.Unchecked, "NOT CHECKED")));
+    }
+
+    public void SetSelectedPonnukiEngineCompatibility(GtpEngineAppCompatibility compatibility)
+    {
+        if (GtpEngineDialogSelectionIndex >= 0 && GtpEngineDialogSelectionIndex < _gtpEngineAppCompatibilities.Count)
+            _gtpEngineAppCompatibilities[GtpEngineDialogSelectionIndex] = compatibility;
+        IsGtpEngineCompatibilityLoading = false;
+    }
+
+    public void BeginSelectedPonnukiEngineCheck() => IsGtpEngineCompatibilityLoading = true;
 
     public GtpEngineAppCompatibility GetGtpEngineAppCompatibility(int index) =>
         index >= 0 && index < _gtpEngineAppCompatibilities.Count

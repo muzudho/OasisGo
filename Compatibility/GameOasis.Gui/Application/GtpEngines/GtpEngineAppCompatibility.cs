@@ -6,6 +6,7 @@ public enum GtpEngineAppCompatibilityKind
     LegacyPlay,
     Unsupported,
     CheckFailed,
+    Unchecked,
 }
 
 public sealed record GtpEngineAppCompatibility(

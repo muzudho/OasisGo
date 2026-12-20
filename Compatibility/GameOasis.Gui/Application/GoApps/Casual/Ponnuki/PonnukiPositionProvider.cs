@@ -132,8 +132,18 @@ public static class PonnukiPositionProvider
             return (false, GtpEngineExecutableGuard.GuiSelectedMessage);
 
         var settings = CreateSettings(profile);
-        await using var client = new GtpEngineClient(settings, TimeSpan.FromSeconds(10));
+        await using var client = new GtpEngineClient(settings, TimeSpan.FromSeconds(75));
         await client.StartAsync();
+        // If the engine advertises apps, confirm the provider role using this same process.
+        var knownApps = await client.SendCommandAsync("known_command kfw-list-apps");
+        if (knownApps.IsSuccess && knownApps.Payload.Trim().Equals("true", StringComparison.OrdinalIgnoreCase))
+        {
+            var apps = await client.SendCommandAsync("kfw-list-apps provider");
+            if (!apps.IsSuccess) apps = await client.SendCommandAsync("kfw-list-apps");
+            if (!apps.IsSuccess || !apps.Payload.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                    .Contains("ponnuki", StringComparer.Ordinal))
+                return (false, "PONNUKI v1 NOT SUPPORTED");
+        }
         var startResponse = await client.SendCommandAsync("known_command kfw-start-app");
         var endResponse = await client.SendCommandAsync("known_command kfw-end-app");
         var makePositionResponse = await client.SendCommandAsync("known_command kfw-make-position");

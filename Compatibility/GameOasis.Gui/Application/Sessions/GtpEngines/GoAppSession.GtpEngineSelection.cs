@@ -107,6 +107,7 @@ public sealed partial class GoAppSession
 
     public void CancelGtpEngineSelectionDialog()
     {
+        IsGtpEngineCompatibilityLoading = false;
         IsGtpEngineSelectionDialogOpen = false;
         DeactivateWindow(ActiveWindowId.GtpEngineSelection);
         CloseGtpEngineDeleteConfirmation();
@@ -134,5 +135,6 @@ public sealed partial class GoAppSession
 
     public bool CanCommitGtpEngineSelection => IsProtocolNeutralEngineSelection
         ? GtpEngineDialogSelectionIndex >= 0 && GtpEngineDialogSelectionIndex < _gtpEngineProfiles.Count
-        : CanSelectGtpEngineForCurrentApp(GtpEngineDialogSelectionIndex);
+        : CanSelectGtpEngineForCurrentApp(GtpEngineDialogSelectionIndex) &&
+            (IsGtpEngineSelectionForAppProvider || GetGtpEngineAppCompatibility(GtpEngineDialogSelectionIndex).Kind != GtpEngineAppCompatibilityKind.Unchecked);
 }

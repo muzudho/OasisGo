@@ -86,8 +86,75 @@ public partial class Game1
     private void OpenGtpEngineSelectionDialog(GoStone stone)
     {
         var appId = _session.UseKind == GoAppUseKind.LocalApps ? "ponnuki" : "play";
+        _selectedPonnukiPlayerCheck = null;
+        if (appId == "ponnuki")
+        {
+            _gtpEngineSelectionLoadTask = null;
+            _session.PreparePonnukiEngineChoices();
+        }
         _session.OpenGtpEngineSelectionDialog(stone, appId);
-        BeginGtpEngineSelectionLoading(appId, "player");
+        if (appId != "ponnuki")
+            BeginGtpEngineSelectionLoading(appId, "player");
+        else if (_pendingLobbySettingsEngineId is { } engineId)
+        {
+            _pendingLobbySettingsEngineId = null;
+            var index = _session.GtpEngineProfiles.ToList().FindIndex(profile => profile.Id == engineId);
+            if (_session.CanSelectGtpEngineForCurrentApp(index))
+            {
+                _session.SelectGtpEngineDialogItem(index);
+                BeginSelectedPonnukiPlayerCheck(openSettings: true);
+            }
+        }
+    }
+
+    private Task<GtpEngineAppCompatibility>? _selectedPonnukiPlayerCheck;
+    private string? _selectedPonnukiPlayerId;
+    private string? _selectedPonnukiPlayerFingerprint;
+    private bool _selectedPonnukiOpenSettings;
+
+    private bool BeginSelectedPonnukiPlayerCheck(bool openSettings = false)
+    {
+        var index = _session.GtpEngineDialogSelectionIndex;
+        if (_session.GtpEngineSelectionAppId != "ponnuki" || _session.IsGtpEngineSelectionForAppProvider ||
+            index < 0 || _session.GetGtpEngineAppCompatibility(index).Kind != GtpEngineAppCompatibilityKind.Unchecked)
+            return false;
+        var profile = _session.GtpEngineProfiles[index].Clone();
+        _selectedPonnukiPlayerId = profile.Id;
+        _selectedPonnukiPlayerFingerprint = profile.GetLaunchConfiguration().GetFingerprint();
+        _selectedPonnukiOpenSettings = openSettings;
+        _session.BeginSelectedPonnukiEngineCheck();
+        _selectedPonnukiPlayerCheck = Task.Run(() => GtpEngineAppCompatibilityProbe.CheckAsync(profile, "ponnuki", "player"));
+        return true;
+    }
+
+    private void CompleteSelectedPonnukiPlayerCheck()
+    {
+        var task = _selectedPonnukiPlayerCheck;
+        if (task is null || !task.IsCompleted) return;
+        _selectedPonnukiPlayerCheck = null;
+        GtpEngineAppCompatibility result;
+        try { result = task.GetAwaiter().GetResult(); }
+        catch (Exception error) { result = new(GtpEngineAppCompatibilityKind.CheckFailed, $"CHECK FAILED: {error.Message}"); }
+        var index = _session.GtpEngineDialogSelectionIndex;
+        if (!_session.IsGtpEngineSelectionDialogOpen || !_session.IsGtpEngineCompatibilityLoading ||
+            _session.GtpEngineSelectionAppId != "ponnuki" || _session.IsGtpEngineSelectionForAppProvider ||
+            index < 0 || index >= _session.GtpEngineProfiles.Count || _session.GtpEngineProfiles[index].Id != _selectedPonnukiPlayerId)
+            return;
+        if (_session.GtpEngineProfiles[index].GetLaunchConfiguration().GetFingerprint() != _selectedPonnukiPlayerFingerprint)
+        {
+            _session.PreparePonnukiEngineChoices();
+            return;
+        }
+        _session.SetSelectedPonnukiEngineCompatibility(result);
+        if (_session.CanCommitGtpEngineSelection)
+        {
+            if (_selectedPonnukiOpenSettings) _session.OpenLobbyEngineSettings();
+            else
+            {
+                _session.CommitGtpEngineSelectionDialog();
+                GuiOperationLog.User("Selected GTP engine", $"purpose=LocalPlayer; name={_session.GtpEngineProfiles[index].DisplayName}; id={_selectedPonnukiPlayerId}");
+            }
+        }
     }
 
     private void RefreshGtpEngineAppCompatibilities(string appId, string role)
@@ -116,6 +183,7 @@ public partial class Game1
 
     private void CompleteGtpEngineSelectionLoading()
     {
+        CompleteSelectedPonnukiPlayerCheck();
         var task = _gtpEngineSelectionLoadTask;
         if (task is null || !task.IsCompleted)
             return;
@@ -159,6 +227,11 @@ public partial class Game1
         {
             _session.SetGtpEngineAppCompatibilities(_session.GtpEngineProfiles.Select(_ =>
                 new GtpEngineAppCompatibility(GtpEngineAppCompatibilityKind.Supported, "MANAGEMENT")));
+            return;
+        }
+        if (_session.GtpEngineSelectionAppId == "ponnuki")
+        {
+            _session.PreparePonnukiEngineChoices();
             return;
         }
         RefreshGtpEngineAppCompatibilities(

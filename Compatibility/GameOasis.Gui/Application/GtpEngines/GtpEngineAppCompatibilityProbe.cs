@@ -31,7 +31,7 @@ public static class GtpEngineAppCompatibilityProbe
                 new Dictionary<string, string>(),
                 appId,
                 role);
-            await using var client = new GtpEngineClient(settings, TimeSpan.FromSeconds(5));
+            await using var client = new GtpEngineClient(settings, appId == "ponnuki" ? TimeSpan.FromSeconds(75) : TimeSpan.FromSeconds(5));
             await client.StartAsync();
 
             var known = await client.SendCommandAsync("known_command kfw-list-apps");
