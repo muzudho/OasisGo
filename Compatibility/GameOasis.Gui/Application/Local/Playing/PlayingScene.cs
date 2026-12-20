@@ -488,6 +488,7 @@ public sealed class PlayingScene : IDisposable
                     {
                         await engine.Client.SendCommandExpectSuccessAsync(command, cancellationToken);
                     }
+                    if (_session.UseKind == GoAppUseKind.LocalPlay) await engine.Client.ReadRecordOptionsAsync(cancellationToken);
                 }
                 catch (Exception ex)
                 {
@@ -762,6 +763,7 @@ public sealed class PlayingScene : IDisposable
                     var knownAnalyze = await engine.Client.SendCommandAsync(
                         "known_command cgos-genmove_analyze",
                         cancellationToken);
+                    if (_session.UseKind == GoAppUseKind.LocalPlay) await engine.Client.ReadRecordOptionsAsync(cancellationToken);
                     if (knownAnalyze.IsSuccess &&
                         knownAnalyze.Payload.Equals("true", StringComparison.OrdinalIgnoreCase))
                     {
@@ -929,6 +931,18 @@ public sealed class PlayingScene : IDisposable
 
             SetEngineError(result.Error.Message, result.ErrorStone ?? _session.CurrentTurn, result.Error);
             return;
+        }
+
+        if (_session.UseKind == GoAppUseKind.LocalPlay && (result.MakesEngineReady || result.InitialPositionUpdates is not null || result.GameOasisPlayerProtocol is not null))
+        {
+            var record = _session.CurrentGameRecord;
+            foreach (var (stone, engine) in _gtpEngines)
+            {
+                var side = FormatColor(stone);
+                if (record.GameComment.Split('\n').Any(line => line.StartsWith($"EngineOptions v1 {side}: ", StringComparison.Ordinal))) continue;
+                record.GameComment = global::GameOasis.Shared.GameRecords.RecordEngineOptions.AppendComment(record.GameComment,
+                    global::GameOasis.Shared.GameRecords.RecordEngineOptions.Comment(side, engine.RecordOptions));
+            }
         }
 
         if (result.GameOasisPlayerProtocol is { } playerProtocol && result.PlayedBy is { } playerStone)

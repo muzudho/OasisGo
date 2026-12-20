@@ -57,6 +57,7 @@ public static class SgfGoGameRecordConverter
         AddIf(root, "DT", record.PlayedDate);
         AddIf(root, "PC", record.Place);
         AddIf(root, "RE", record.Result);
+        AddIf(root, "GC", record.GameComment);
         AddSetup(root, record, GoStone.Black, "AB");
         AddSetup(root, record, GoStone.White, "AW");
         AddIf(root, "C", record.RootComment);
@@ -118,6 +119,7 @@ public static class SgfGoGameRecordConverter
         record.Place = Value(root, "PC") ?? "";
         record.Result = Value(root, "RE") ?? "";
         record.RootComment = Value(root, "C") ?? "";
+        record.GameComment = Value(root, "GC") ?? "";
     }
 
     private static void AddSetup(SgfGoGameRecord record, SgfProperty? property, GoStone stone, string identifier)

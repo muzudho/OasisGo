@@ -25,6 +25,7 @@ public sealed record CgosPlayNotification(
     bool IsGenerated = false) : CgosNotification(AccountLabel);
 
 public sealed record CgosGameOverNotification(string AccountLabel, string Result) : CgosNotification(AccountLabel);
+public sealed record CgosEngineOptionsNotification(string AccountLabel, int GameId, string Side, IReadOnlyDictionary<string, string> Options) : CgosNotification(AccountLabel);
 
 public enum CgosRuntimeState
 {
@@ -75,6 +76,10 @@ public static class CgosNotificationJsonLines
             {
                 version = 1, kind = "gameover", value.AccountLabel, value.Result,
             },
+            CgosEngineOptionsNotification value => new
+            {
+                version = 1, kind = "engine-options", value.AccountLabel, value.GameId, value.Side, value.Options,
+            },
             CgosRuntimeNotification value => new
             {
                 version = 1, kind = "runtime", value.AccountLabel,
@@ -119,6 +124,9 @@ public static class CgosNotificationJsonLines
                 "gameover" => new CgosGameOverNotification(
                     accountLabel,
                     root.GetProperty("result").GetString() ?? ""),
+                "engine-options" => new CgosEngineOptionsNotification(accountLabel,
+                    root.GetProperty("gameId").GetInt32(), root.GetProperty("side").GetString() ?? "",
+                    JsonSerializer.Deserialize<Dictionary<string, string>>(root.GetProperty("options"), Options) ?? []),
                 "runtime" when Enum.TryParse<CgosRuntimeState>(root.GetProperty("state").GetString(), true, out var state) =>
                     new CgosRuntimeNotification(
                         accountLabel,

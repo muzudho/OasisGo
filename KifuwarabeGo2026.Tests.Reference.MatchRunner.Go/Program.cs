@@ -19,6 +19,7 @@ internal static class Program
         if (args.FirstOrDefault() == "--gtp") return Gtp(args.Contains("--analysis"));
         try
         {
+            CheckRecordOptions();
             if (args.FirstOrDefault() is "--real-host" or "--real-window")
             {
                 var launcher = new GoStdioMatchLauncher(_ =>
@@ -32,6 +33,7 @@ internal static class Program
                 var completed = await launcher.LaunchAsync(Request(ai: true, analysis: true), cancellationToken: deadline.Token);
                 Check(completed.IsNormalExit && completed.Match is { Status: MatchCompletionStatus.Finished, WinnerRoleId: "white" },
                     completed.Message + " " + completed.Diagnostic);
+                Check(completed.GameRecord is not null && SgfGoGameRecordConverter.Parse(completed.GameRecord.Content).GameComment.Contains("EngineOptions v1 black: MaxDepth=2"), "local match returns recorded engine settings");
                 Console.WriteLine("PASS official runner -> official host -> two GTP players -> scored completion");
                 if (args[0] == "--real-host") await CheckLeagueHostAsync(Path.GetFullPath(args[1]));
                 return 0;
@@ -108,6 +110,7 @@ internal static class Program
                 record.BlackPlayerName == "black" && record.WhitePlayerName == "white" &&
                 record.Result == "W+7" && record.Moves.Count == 2 && record.Moves.All(move => move.Point is null),
                 "Go league SGF must keep the league's rules, players, passes and result");
+            Check(record.GameComment == "EngineOptions v1 black: MaxDepth=2\nEngineOptions v1 white: MaxDepth=2", "SGF GC stores both current options without private values");
 
             var blocked = Path.Combine(directory, "blocked");
             File.WriteAllText(blocked, "not a directory");
@@ -263,7 +266,8 @@ internal static class Program
             var command = tokens[id.Length > 0 ? 1 : 0];
             var payload = command switch
             {
-                "known_command" => analysis && tokens[^1] == "cgos-genmove_analyze" ? "true" : "false",
+                "known_command" => tokens[^1] == "kfw-options" || analysis && tokens[^1] == "cgos-genmove_analyze" ? "true" : "false",
+                "kfw-options" => "{\"version\":1,\"options\":[{\"id\":\"MaxDepth\",\"type\":\"spin\",\"value\":\"2\"},{\"id\":\"Password\",\"type\":\"spin\",\"value\":\"1234\"}]}",
                 "cgos-genmove_analyze" when analysis => "\n{\"moves\":[{\"move\":\"pass\",\"winrate\":0.75,\"score\":2}]}\nplay pass",
                 "genmove" => "pass",
                 "name" => "Test",
@@ -279,4 +283,22 @@ internal static class Program
     }
 
     private static void Check(bool value, string message) { if (!value) throw new Exception(message); }
+
+    private static void CheckRecordOptions()
+    {
+        var folder = Directory.CreateTempSubdirectory("oasis-public-options-").FullName;
+        try
+        {
+            var options = Enumerable.Range(1, 14).ToDictionary(i => "Tactic" + i, _ => "true");
+            options["AuthToken"] = "1234";
+            var comment = global::GameOasis.Shared.GameRecords.RecordEngineOptions.Comment("black", options, folder);
+            var reference = global::GameOasis.Shared.GameRecords.RecordEngineOptions.Definition(folder, options);
+            Check(reference is not null && comment.Contains(reference) && !comment.Contains("AuthToken"), "large combinations have private-free content-addressed definitions");
+            Check(Directory.GetFiles(Path.Combine(folder, "engine-options")).Length == 1, "same option combination reuses its definition");
+            var record = new SgfGoGameRecord { RootComment = "root", GameComment = "existing ] \\" + "\n" + comment };
+            var roundtrip = SgfGoGameRecordConverter.Parse(SgfGoGameRecordConverter.Write(record));
+            Check(roundtrip.RootComment == record.RootComment && roundtrip.GameComment == record.GameComment, "SGF GC and C preserve comments and escapes");
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
 }

@@ -17,6 +17,8 @@ public sealed class GoLocalMatchGtpController : IAsyncDisposable
 {
     private readonly GoPlayRoomLaunchPlan _plan;
     private readonly Dictionary<GoStone, GtpEngineClient> _engines = [];
+    private readonly Dictionary<GoStone, IReadOnlyDictionary<string, string>> _recordOptions = [];
+    public IReadOnlyDictionary<string, string>? RecordOptions(GoStone stone) => _recordOptions.GetValueOrDefault(stone);
     private readonly bool _collectAnalysis;
     private readonly HashSet<GoStone> _analysisEngines = [];
 
@@ -59,6 +61,8 @@ public sealed class GoLocalMatchGtpController : IAsyncDisposable
                 await engine.SendCommandExpectSuccessAsync(
                     $"play {Color(setup.Stone)} {Vertex(setup.Point, _plan.BoardSize)}",
                     cancellationToken);
+            // A switching wrapper selects the actual child on the first board command.
+            _recordOptions[stone.Value] = await engine.ReadRecordOptionsAsync(cancellationToken);
         }
     }
 

@@ -17,6 +17,7 @@ public sealed class SgfGoGameRecord
     public string Result { get; set; } = "";
     public string Place { get; set; } = "";
     public string RootComment { get; set; } = "";
+    public string GameComment { get; set; } = "";
 
     public int BoardSize
     {

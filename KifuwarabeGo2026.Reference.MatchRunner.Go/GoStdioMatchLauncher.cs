@@ -11,6 +11,8 @@ using KifuwarabeGo2026.PlayRoomGui.JsonLines;
 using KifuwarabeGo2026.Reference.PlayDomain.Go;
 using KifuwarabeGo2026.Reference.PlayRoomEngine.Go;
 using KifuwarabeGo2026.Reference.PlayRoomGui.Go;
+using KifuwarabeGo2026.FormalAdapter.Sgf.Go;
+using global::GameOasis.Shared.GameRecords;
 
 /// <summary>Official Lobby's Go match runner: Protocol G authority and a public stdio window.</summary>
 public sealed class GoStdioMatchLauncher(Func<PlayRoomLaunchRequest, ProcessStartInfo> startInfoFactory)
@@ -49,6 +51,16 @@ public sealed class GoStdioMatchLauncher(Func<PlayRoomLaunchRequest, ProcessStar
             snapshot = Require(await protocol.OpenSessionAsync(new(request.PlaySpaceTypeId, request.Configuration), ct)).InitialSnapshot;
             players = new GoLocalMatchGtpController(plan, collectAnalysis: true);
             await players.InitializeAsync(stop.Token);
+            var gameRecord = new SgfGoGameRecord
+            {
+                GameName = "Game Oasis Local Match", BoardSize = plan.BoardSize, Komi = plan.Komi,
+                RuleName = plan.Ruleset, TimeLimit = plan.MainTime, PlayedDate = DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                BlackPlayerName = plan.Participants.FirstOrDefault(p => p.RoleId == "black")?.DisplayName ?? "Black",
+                WhitePlayerName = plan.Participants.FirstOrDefault(p => p.RoleId == "white")?.DisplayName ?? "White",
+                GameComment = RecordEngineOptions.AppendComment(RecordEngineOptions.Comment("black", players.RecordOptions(GoStone.Black)),
+                    RecordEngineOptions.Comment("white", players.RecordOptions(GoStone.White))),
+            };
+            foreach (var setup in plan.SetupStones) gameRecord.SetupStones.Add(new(setup.Stone, setup.Point));
 
             // Configuration contains the authoritative setup. The display has no engine connections or Lobby storage.
             var displayRequest = request with
@@ -95,7 +107,11 @@ public sealed class GoStdioMatchLauncher(Func<PlayRoomLaunchRequest, ProcessStar
                             snapshot = applied.Snapshot;
                             if (applied.IsAccepted)
                             {
-                                if (action.Kind is MatchActionKind.PlayPoint or MatchActionKind.Pass) moveCount++;
+                                if (action.Kind is MatchActionKind.PlayPoint or MatchActionKind.Pass)
+                                {
+                                    moveCount++;
+                                    gameRecord.Moves.Add(new(Stone(turn), action.Kind == MatchActionKind.Pass ? null : new GoPoint(action.X!.Value, action.Y!.Value)));
+                                }
                                 if (action.Kind == MatchActionKind.PlayPoint)
                                     await players.PlayHumanAsync(Stone(turn), new(action.X!.Value, action.Y!.Value), stop.Token);
                                 else if (action.Kind == MatchActionKind.Pass)
@@ -117,6 +133,7 @@ public sealed class GoStdioMatchLauncher(Func<PlayRoomLaunchRequest, ProcessStar
                     using var outcome = JsonDocument.Parse(snapshot.Outcome!.Content);
                     var winner = outcome.RootElement.GetProperty("winner").GetString();
                     var reason = outcome.RootElement.GetProperty("reason").GetString();
+                    gameRecord.Result = winner switch { "black" => reason == "resignation" ? "B+R" : "B+", "white" => reason == "resignation" ? "W+R" : "W+", _ => "0" };
                     var review = window.SupportsPostGameReview;
                     completion = await window.CompleteAsync(new(window.Ready.SessionId,
                         Display(snapshot, moveCount, evaluations), winner, reason) { KeepWindowOpen = review }, ct);
@@ -151,6 +168,7 @@ public sealed class GoStdioMatchLauncher(Func<PlayRoomLaunchRequest, ProcessStar
                         if (move.Kind is GoLocalMatchActionKind.Play or GoLocalMatchActionKind.Pass)
                         {
                             moveCount++;
+                            gameRecord.Moves.Add(new(move.Stone, move.Point));
                             if (move.Analysis is { } analysis && (analysis.WinRate.HasValue || analysis.Score.HasValue))
                             {
                                 // GTP analysis describes the player who moved. Keep both chart axes in black's perspective.
@@ -167,7 +185,11 @@ public sealed class GoStdioMatchLauncher(Func<PlayRoomLaunchRequest, ProcessStar
             }
             var exitCode = await window.WaitForExitAsync(ct);
             result = new(PlayRoomProcessCompletionStatus.ExitedNormally, request.RequestId, exitCode,
-                WasReady: wasReady, Match: completion);
+                WasReady: wasReady, Match: completion)
+            {
+                GameRecord = completion?.Status == MatchCompletionStatus.Finished
+                    ? new ContractDocument("application/x-go-sgf", GameOasisOfficialNames.Go + ".sgf-record.v1", SgfGoGameRecordConverter.Write(gameRecord, "Game Oasis")) : null,
+            };
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

@@ -44,7 +44,8 @@ public sealed class GtpEngineClient : IAsyncDisposable, IGtpCommandTransport
             StandardOutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
         };
 
-        _process = Process.Start(startInfo) ?? throw new InvalidOperationException($"Could not start GTP engine: {_settings.ExecutablePath}");
+        _process = global::GameOasis.Shared.EngineSelector.EngineLaunchNotifications.Start(startInfo)
+            ?? throw new InvalidOperationException($"Could not start GTP engine: {_settings.ExecutablePath}");
 
         if (_settings.EnableGtpLog)
         {
@@ -97,6 +98,19 @@ public sealed class GtpEngineClient : IAsyncDisposable, IGtpCommandTransport
     {
         var response = await SendCommandAsync(command, cancellationToken);
         response.ThrowIfError(command);
+    }
+
+    public IReadOnlyDictionary<string, string>? RecordOptions { get; private set; }
+
+    public async Task<SortedDictionary<string, string>> ReadRecordOptionsAsync(CancellationToken cancellationToken = default)
+    {
+        var values = await GtpRecordOptions.ReadAsync(async (command, token) =>
+        {
+            var response = await SendCommandAsync(command, token);
+            return response.IsSuccess ? response.Payload : null;
+        }, _settings.AppId.ToLowerInvariant(), _settings.Role.ToLowerInvariant(), cancellationToken);
+        RecordOptions = values;
+        return values;
     }
 
     public async ValueTask DisposeAsync()

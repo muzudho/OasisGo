@@ -52,6 +52,9 @@ internal static class GoLeagueMatchService
         {
             await using var engine = new GoLocalMatchGtpController(plan);
             await engine.InitializeAsync(stop);
+            record.GameComment = global::GameOasis.Shared.GameRecords.RecordEngineOptions.AppendComment(record.GameComment,
+                global::GameOasis.Shared.GameRecords.RecordEngineOptions.Comment("black", engine.RecordOptions(GoStone.Black), request.RecordDirectory, Path.GetDirectoryName(request.RecordDirectory)),
+                global::GameOasis.Shared.GameRecords.RecordEngineOptions.Comment("white", engine.RecordOptions(GoStone.White), request.RecordDirectory, Path.GetDirectoryName(request.RecordDirectory)));
             while (!session.IsGameOver && session.PlayedMoveCount < MoveLimit)
             {
                 stop.ThrowIfCancellationRequested();

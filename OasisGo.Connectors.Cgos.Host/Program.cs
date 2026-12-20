@@ -831,6 +831,7 @@ internal sealed class CgosClient
         CgosPlayerEngineSetup setup,
         CancellationToken cancellationToken)
     {
+        using var launch = global::GameOasis.Shared.EngineSelector.EngineLaunchNotifications.Begin(EngineExecutable(_options.EngineCommand));
         var process = new GtpEngineProcess(
             _options.EngineCommand,
             _options.LogDirectory,
@@ -843,13 +844,31 @@ internal sealed class CgosClient
             await process.StartAsync(cancellationToken);
             await ApplyEngineOptionsAsync(process, cancellationToken);
             var supportsAnalyze = await SupportsCommandAsync(process, "cgos-genmove_analyze", cancellationToken);
-            return new CgosGtpPlayerEngineAdapter(process, setup.LocalColor, supportsAnalyze, Log);
+            launch.Started();
+            return new CgosGtpPlayerEngineAdapter(process, setup.LocalColor, supportsAnalyze, Log, recordOptions =>
+            {
+                if (recordOptions.Count > 0)
+                    Console.WriteLine(CgosNotificationJsonLines.Format(new CgosEngineOptionsNotification(_account.Label, setup.GameId, setup.LocalColor, recordOptions)));
+            });
         }
         catch
         {
             await process.DisposeAsync();
             throw;
         }
+    }
+
+    private static string EngineExecutable(string command)
+    {
+        var text = command.TrimStart();
+        if (text.StartsWith("dotnet ", StringComparison.OrdinalIgnoreCase)) text = text[7..].TrimStart();
+        if (text.StartsWith('"'))
+        {
+            var end = text.IndexOf('"', 1);
+            if (end > 1) return text[1..end];
+        }
+        var executable = text.Split(' ', 2)[0];
+        return executable.Length > 0 && !executable.StartsWith('-') ? executable : "GTP engine";
     }
 
     private void ReportEngineDescription(string line)
@@ -1065,17 +1084,20 @@ internal sealed class CgosGtpPlayerEngineAdapter : ICgosPlayerEngine
     private readonly GtpEngineProcess _process;
     private readonly string _localColor;
     private readonly Action<string> _log;
+    private readonly Action<IReadOnlyDictionary<string, string>> _recordOptions;
 
     public CgosGtpPlayerEngineAdapter(
         GtpEngineProcess process,
         string localColor,
         bool supportsAnalyze,
-        Action<string> log)
+        Action<string> log,
+        Action<IReadOnlyDictionary<string, string>> recordOptions)
     {
         _process = process;
         _localColor = localColor;
         SupportsAnalyze = supportsAnalyze;
         _log = log;
+        _recordOptions = recordOptions;
     }
 
     public bool SupportsAnalyze { get; }
@@ -1085,6 +1107,12 @@ internal sealed class CgosGtpPlayerEngineAdapter : ICgosPlayerEngine
         await _process.CommandAsync("boardsize " + boardSize.ToString(CultureInfo.InvariantCulture), cancellationToken);
         await _process.CommandAsync("komi " + komi.ToString(CultureInfo.InvariantCulture), cancellationToken);
         await _process.CommandAsync("clear_board", cancellationToken);
+        var options = await KifuwarabeGo2026.FormalAdapter.Gtp.Options.GtpRecordOptions.ReadAsync(async (command, token) =>
+        {
+            try { return string.Join('\n', await _process.CommandAsync(command, token)); }
+            catch (InvalidOperationException) { return null; }
+        }, "play", "player", cancellationToken);
+        _recordOptions(options);
     }
 
     public Task PlayAsync(

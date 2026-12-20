@@ -113,6 +113,11 @@ public partial class Game1
             $"request={completion.RequestId}; ready={completion.WasReady}; status={completion.Status}; exitCode={completion.ExitCode}; code={completion.ErrorCode}; message={completion.Message}; diagnostic={completion.Diagnostic}");
         if (completion.IsNormalExit && completion.Match is { Status: MatchCompletionStatus.Finished } match)
         {
+            if (ApplicationSettings.Current.IsSgfAutoSaveEnabled && completion.GameRecord is { MediaType: "application/x-go-sgf" } savedGame)
+            {
+                var record = SgfGameRecordConverter.FromSgf(savedGame.Content);
+                AutoSaveSgf(record, LocalMatchSgfFileNameBuilder.Create(record.BlackPlayerName, record.WhitePlayerName, DateTime.Now));
+            }
             var outcome = match.WinnerRoleId switch { "black" => "Black wins", "white" => "White wins", _ => "Draw" };
             var reason = match.Reason switch
             {

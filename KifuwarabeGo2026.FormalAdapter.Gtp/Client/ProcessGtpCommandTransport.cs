@@ -49,7 +49,7 @@ public sealed class ProcessGtpCommandTransport : IGtpCommandTransport, IAsyncDis
             startInfo.Environment[pair.Key] = pair.Value;
 
         var process = new Process { StartInfo = startInfo };
-        if (!process.Start())
+        if (!global::GameOasis.Shared.EngineSelector.EngineLaunchNotifications.Start(process))
         {
             process.Dispose();
             throw new InvalidOperationException($"Could not start GTP engine '{options.FileName}'.");

@@ -1009,7 +1009,9 @@ public partial class Game1
 
         try
         {
-            var sgf = SgfGameRecordConverter.ToSgf(record);
+            var savedRecord = record.Clone();
+            savedRecord.GameComment = global::GameOasis.Shared.GameRecords.RecordEngineOptions.WithDefinitions(record.GameComment, Path.GetDirectoryName(Path.GetFullPath(selectedFileName))!);
+            var sgf = SgfGameRecordConverter.ToSgf(savedRecord);
             File.WriteAllText(selectedFileName, sgf, Encoding.UTF8);
             RememberSgfDirectory(selectedFileName);
             RefreshSgfAutoSaveState();
@@ -1049,13 +1051,15 @@ public partial class Game1
 
     private bool AutoSaveSgf(GoGameRecord record, string fileName, string use = "local-match")
     {
-        var sgf = SgfGameRecordConverter.ToSgf(record);
         foreach (var directory in GoRecordFolders(use))
         {
             try
             {
                 Directory.CreateDirectory(directory);
                 var path = Path.Combine(directory, Path.GetFileName(fileName));
+                var savedRecord = record.Clone();
+                savedRecord.GameComment = global::GameOasis.Shared.GameRecords.RecordEngineOptions.WithDefinitions(record.GameComment, directory);
+                var sgf = SgfGameRecordConverter.ToSgf(savedRecord);
                 WriteAutoSavedSgf(path, sgf);
                 global::GameOasis.Shared.GameRecords.GameRecordStorage.ReportUsedDirectory(OasisGoRecordFolders.RoomId(use), directory);
                 _session.SetSgfAutoSaveStatus("AUTO SAVED");

@@ -27,6 +27,7 @@ public sealed class GoGameRecord
 
     /// <summary>初期局面（SGF ルートノード）の C[] コメントです。</summary>
     public string RootComment { get; set; } = "";
+    public string GameComment { get; set; } = "";
 
     public int BoardSize
     {
@@ -65,6 +66,7 @@ public sealed class GoGameRecord
             Result = Result,
             Place = Place,
             RootComment = RootComment,
+            GameComment = GameComment,
             BoardSize = BoardSize,
             Komi = Komi,
             TimeLimit = TimeLimit,

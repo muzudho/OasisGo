@@ -19,6 +19,7 @@ public sealed class CgosGameObservation
     private GoBoard? _replayBoard;
     private GoPoint? _koPoint;
     private readonly List<GoGameMove> _moves = [];
+    private readonly Dictionary<int, Dictionary<string, IReadOnlyDictionary<string, string>>> _engineOptions = [];
     private int? _replayMoveIndex;
     private DateTimeOffset _lastClockSyncAt = DateTimeOffset.UtcNow;
     private bool _receivedStructuredNotifications;
@@ -100,6 +101,7 @@ public sealed class CgosGameObservation
 
     public void Reset()
     {
+        _engineOptions.Clear();
         _board = new GoBoard(9);
         _replayBoard = null;
         _koPoint = null;
@@ -171,6 +173,10 @@ public sealed class CgosGameObservation
             TimeLimit = MainTime,
             Result = Result,
         };
+        if (_engineOptions.TryGetValue(GameId, out var options))
+            record.GameComment = global::GameOasis.Shared.GameRecords.RecordEngineOptions.AppendComment(
+                global::GameOasis.Shared.GameRecords.RecordEngineOptions.Comment("black", options.GetValueOrDefault("black")),
+                global::GameOasis.Shared.GameRecords.RecordEngineOptions.Comment("white", options.GetValueOrDefault("white")));
         record.Moves.AddRange(_moves);
         return record;
     }
@@ -194,6 +200,16 @@ public sealed class CgosGameObservation
 
     private bool ProcessNotification(CgosNotification notification)
     {
+        if (notification is CgosEngineOptionsNotification engine)
+        {
+            string? side = engine.Side.ToLowerInvariant() switch { "b" or "black" => "black", "w" or "white" => "white", _ => null };
+            if (side is not null)
+            {
+                if (!_engineOptions.TryGetValue(engine.GameId, out var options)) _engineOptions[engine.GameId] = options = [];
+                options[side] = global::GameOasis.Shared.GameRecords.RecordEngineOptions.Capture(engine.Options);
+            }
+            return false;
+        }
         if (notification is CgosRuntimeNotification { State: CgosRuntimeState.Reconnecting })
         {
             if (IsStarted && !IsFinished) IsInterrupted = true;
@@ -256,6 +272,7 @@ public sealed class CgosGameObservation
         _board = new GoBoard(boardSize);
         _koPoint = null;
         GameId = gameId;
+        foreach (var previousId in _engineOptions.Keys.Where(id => id != gameId).ToArray()) _engineOptions.Remove(previousId);
         Komi = komi;
         WhitePlayerName = StripRank(whitePlayer);
         BlackPlayerName = StripRank(blackPlayer);
