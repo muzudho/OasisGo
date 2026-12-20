@@ -3,6 +3,7 @@ namespace OasisGo.Connectors.Cgos.Gui.Module;
 using System.ComponentModel;
 using System.Diagnostics;
 using global::GameOasis.Shared.Gui.Connectors;
+using global::GameOasis.Shared.LocalApplications;
 using KifuwarabeGo2026.FormalAdapter.Gtp.Go;
 using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.Connect;
 using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.Watching;
@@ -58,6 +59,7 @@ internal sealed partial class CgosRuntime : ICgosRuntime
 
     private ConnectorActivity Activity(Connection connection)
     {
+        if (connection.LifecycleStart is not null) return new(true, "Waiting", "STARTING");
         var observation = connection.Observation;
         var stopped = connection.StoppedByRequest;
         var phase = connection.Process.IsStopping || connection.StopTask is { IsCompleted: false } ? "Stopping"
@@ -80,9 +82,12 @@ internal sealed partial class CgosRuntime : ICgosRuntime
         }
         if (!_context.CanStart(connection.Id) || !_host.AllowConnection()) return;
         connection.StoppedByRequest = false;
+        connection.StopTask = null;
+        connection.DrainSent = false;
         try
         {
             var profile = _host.Profile();
+            connection.ResumeSelection = _host.CaptureResumeSelection?.Invoke(player);
             string status;
             if (player is { } stone)
             {
@@ -96,7 +101,8 @@ internal sealed partial class CgosRuntime : ICgosRuntime
             connection.Observation?.Reset();
             if (connection == _primary) { _submittedGameId = null; _submittedMoveCount = -1; }
             var entry = player is { } entryStone ? _host.EntryName(entryStone) ?? "エントリー未指定" : "管理接続";
-            _context.Started(connection.Id, new(connection.Label, "囲碁", $"{profile.DisplayName} ({profile.Host}:{profile.Port})", entry));
+            connection.LifecycleInfo = new(connection.Label, "囲碁", $"{profile.DisplayName} ({profile.Host}:{profile.Port})", entry);
+            _context.Started(connection.Id, connection.LifecycleInfo);
             _hasStarted = true;
             Publish(connection, status);
         }
@@ -199,13 +205,17 @@ internal sealed partial class CgosRuntime : ICgosRuntime
         if (!_hasStarted && !view.Foreground && !HasActiveConnection) return;
         _host.PollWifi();
         foreach (var connection in _connections)
-            Publish(connection, connection.StoppedByRequest ? "STOPPED" : connection.Process.RefreshStatus());
+        {
+            CompleteLifecycleStart(connection);
+            if (connection.LifecycleStart is null)
+                Publish(connection, connection.StoppedByRequest ? "STOPPED" : connection.Process.RefreshStatus());
+        }
         _host.PublishAdminPlayers(_admin.Process.GetAdminWaitingPlayers());
 
         var oldGame = Game.GameId;
         var wasFinished = Game.IsFinished;
         var practiceWasFinished = PracticeGame.IsFinished;
-        foreach (var line in _primary.Process.DrainOutput())
+        foreach (var line in _primary.LifecycleStart is null ? _primary.Process.DrainOutput() : [])
         {
             var wasInterrupted = Game.IsInterrupted;
             if (Game.ProcessLogLine(line)) _host.PlayMoveSound();
@@ -216,7 +226,7 @@ internal sealed partial class CgosRuntime : ICgosRuntime
                 _host.OnGameEvent(CgosGameEvent.Interrupted);
             }
         }
-        foreach (var line in _practice.Process.DrainOutput())
+        foreach (var line in _practice.LifecycleStart is null ? _practice.Process.DrainOutput() : [])
         {
             var wasInterrupted = PracticeGame.IsInterrupted;
             PracticeGame.ProcessLogLine(line);
@@ -283,6 +293,11 @@ internal sealed partial class CgosRuntime : ICgosRuntime
         public string Status { get; set; } = "READY";
         public volatile bool StoppedByRequest;
         public Task? StopTask { get; set; }
-        public bool Busy => StopTask is { IsCompleted: false } || Process.IsRunning;
+        public IReadOnlyDictionary<string, string>? ResumeSelection { get; set; }
+        public Task<string>? LifecycleStart { get; set; }
+        public ConnectorConnectionInfo? LifecycleInfo { get; set; }
+        public bool CancelResumeRequested { get; set; }
+        public bool DrainSent { get; set; }
+        public bool Busy => LifecycleStart is not null || StopTask is { IsCompleted: false } || Process.IsRunning;
     }
 }

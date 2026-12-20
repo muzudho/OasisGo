@@ -35,11 +35,33 @@ public sealed class CgosConnectionProcess : IDisposable
     private string? _structuredStatus;
     private DateTimeOffset? _reconnectAt;
     private bool _receivedStructuredRuntime;
+    private bool _connectionConfirmed;
     private string _engineDescription = "";
 
     public bool IsRunning => _isStopping || _processes.Any(process => !process.HasExited);
 
     public bool IsStopping => _isStopping;
+    public bool IsConnectionConfirmed { get { lock (_outputLock) return _connectionConfirmed; } }
+
+    public bool SupportsDrainAfterGame
+    {
+        get
+        {
+            try
+            {
+                var executable = _processes.FirstOrDefault()?.StartInfo.FileName;
+                if (string.IsNullOrWhiteSpace(executable)) return false;
+                var workingDirectory = _processes[0].StartInfo.WorkingDirectory;
+                var fullPath = Path.IsPathFullyQualified(executable) ? executable : Path.GetFullPath(executable, workingDirectory);
+                var manifest = Path.Combine(Path.GetDirectoryName(fullPath)!, "connector.json");
+                using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(manifest));
+                return json.RootElement.TryGetProperty("capabilities", out var capabilities) &&
+                    capabilities.EnumerateArray().Any(value => value.GetString() == "drain-after-game");
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidOperationException or ArgumentException)
+            { return false; }
+        }
+    }
 
     public string LogDirectory { get; private set; } = "";
 
@@ -540,6 +562,7 @@ public sealed class CgosConnectionProcess : IDisposable
             _reconnectAt = null;
             _engineDescription = "";
             _receivedStructuredRuntime = false;
+            _connectionConfirmed = false;
         }
     }
 
@@ -641,6 +664,7 @@ public sealed class CgosConnectionProcess : IDisposable
         switch (notification)
         {
             case CgosSetupNotification:
+                _connectionConfirmed = true;
                 _structuredStatus = "SETUP";
                 break;
             case CgosPlayNotification { IsGenerated: true }:
@@ -657,8 +681,10 @@ public sealed class CgosConnectionProcess : IDisposable
                 _engineDescription = description.Detail ?? "";
                 break;
             case CgosRuntimeNotification runtime:
+                if (runtime.State == CgosRuntimeState.Ready) _connectionConfirmed = true;
                 if (runtime.State is CgosRuntimeState.Closed or CgosRuntimeState.Error or CgosRuntimeState.Reconnecting)
                 {
+                    _connectionConfirmed = false;
                     _engineDescription = "";
                     _gtpResponseWaitStartedAt = null;
                 }

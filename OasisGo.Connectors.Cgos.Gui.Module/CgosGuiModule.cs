@@ -2,6 +2,7 @@ namespace OasisGo.Connectors.Cgos.Gui.Module;
 
 using global::GameOasis.Shared.Connectors;
 using global::GameOasis.Shared.Gui.Connectors;
+using global::GameOasis.Shared.LocalApplications;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using StationeryUI.MonoGame;
@@ -11,7 +12,7 @@ using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.
 using KifuwarabeGo2026.GameOasis.Gui.Presentation.Pages.OnlineMatch.Cgos.Watch;
 using KifuwarabeGo2026.GameOasis.Gui.Presentation.Shared.CgosMatchNotification;
 
-public sealed class CgosGuiModule : IConnectorGuiModule, IConnectorBackgroundUpdate, ICgosGuiPresentation, IDisposable
+public sealed class CgosGuiModule : IConnectorGuiModule, IConnectorBackgroundUpdate, ICgosGuiPresentation, IApplicationLifecycleParticipant, IDisposable
 {
     private CgosGuiHost _host = null!;
     private CgosLoginRenderer? _login;
@@ -43,6 +44,14 @@ public sealed class CgosGuiModule : IConnectorGuiModule, IConnectorBackgroundUpd
     public void Open() => _host.Open();
     public bool OpenConnection(string connectionId, bool watch) => _runtime.OpenConnection(connectionId, watch);
     public void UpdateConnections() => _runtime.Update();
+    public IReadOnlyList<ApplicationLifecycleActivity> ActiveActivities() => _runtime.ActiveActivities();
+    public IReadOnlyList<ApplicationResumeTarget> Configurations() => _runtime.Configurations();
+    public void RestoreConfiguration(ApplicationResumeTarget target) => _runtime.RestoreConfiguration(target);
+    public void BeginShutdown(ApplicationLifecycleActivity activity, ApplicationShutdownChoice choice) => _runtime.BeginShutdown(activity, choice);
+    public ApplicationLifecycleProgress ShutdownProgress(string id) => _runtime.ShutdownProgress(id);
+    public void BeginResume(ApplicationResumeTarget target) => _runtime.BeginResume(target);
+    public ApplicationLifecycleProgress ResumeProgress(string id) => _runtime.ResumeProgress(id);
+    public void CancelResume(string id) => _runtime.CancelResume(id);
     public void Dispose() => _runtime?.DismissNotification();
     public void Hide() { }
     public void Click(Point virtualPoint) { }

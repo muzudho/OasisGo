@@ -41,7 +41,11 @@ public sealed record CgosRuntimeHost(
     Action<bool> SetNotificationModal,
     Action PlayMoveSound,
     Action PlayMatchChime,
-    Action<string, string> LogApplication);
+    Action<string, string> LogApplication)
+{
+    public Func<GoStone?, IReadOnlyDictionary<string, string>>? CaptureResumeSelection { get; init; }
+    public Action<GoStone?, IReadOnlyDictionary<string, string>>? RestoreResumeSelection { get; init; }
+}
 
 public interface ICgosRuntime
 {

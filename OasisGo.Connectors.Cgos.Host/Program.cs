@@ -77,6 +77,11 @@ internal static class Program
                     {
                         cancellation.Cancel();
                     }
+                    else if (line.Equals("drain", StringComparison.OrdinalIgnoreCase))
+                    {
+                        playerControl.RequestDrain();
+                        Console.WriteLine("# CGOS drain requested.");
+                    }
                     else if (TryParseResignCommand(line, out var gameId))
                     {
                         playerControl.RequestResign(gameId);
@@ -221,6 +226,43 @@ internal static class Program
 internal sealed class CgosPlayerControl
 {
     private readonly object _sync = new();
+    private readonly HashSet<string> _activeAccounts = new(StringComparer.Ordinal);
+    private readonly CancellationTokenSource _drained = new();
+    private bool _drainRequested;
+    public CancellationToken Drained => _drained.Token;
+    public bool IsDraining { get { lock (_sync) return _drainRequested; } }
+
+    public void RequestDrain()
+    {
+        bool cancel;
+        lock (_sync)
+        {
+            _drainRequested = true;
+            cancel = _activeAccounts.Count == 0;
+        }
+        if (cancel) _drained.Cancel();
+    }
+
+    public bool TryBeginGame(string account)
+    {
+        lock (_sync)
+        {
+            if (_drainRequested) return false;
+            _activeAccounts.Add(account);
+            return true;
+        }
+    }
+
+    public void EndGame(string account)
+    {
+        bool cancel;
+        lock (_sync)
+        {
+            _activeAccounts.Remove(account);
+            cancel = _drainRequested && _activeAccounts.Count == 0;
+        }
+        if (cancel) _drained.Cancel();
+    }
     private bool _resignRequested;
     private int? _expectedGameId;
     private int? _humanMoveGameId;
@@ -660,16 +702,21 @@ internal sealed class CgosClient
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         FibonacciReconnect? reconnect = null;
+        using var drained = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _playerControl.Drained);
         while (true)
         {
+            if (_playerControl.Drained.IsCancellationRequested) return;
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                await RunSessionAsync(() => reconnect = null, cancellationToken);
+                await RunSessionAsync(() => reconnect = null, drained.Token);
                 return;
             }
+            catch (OperationCanceledException) when (_playerControl.Drained.IsCancellationRequested && !cancellationToken.IsCancellationRequested) { return; }
             catch (CgosTransportException error) when (!cancellationToken.IsCancellationRequested)
             {
+                _playerControl.EndGame(_account.Label);
+                if (_playerControl.IsDraining) return;
                 reconnect ??= new FibonacciReconnect();
                 if (reconnect.LastAttemptWasFinal) throw;
 
@@ -677,7 +724,8 @@ internal sealed class CgosClient
                 var retryAt = DateTimeOffset.UtcNow + delay;
                 Log($"# CGOS reconnect #{reconnect.Attempts} in {Math.Ceiling(delay.TotalSeconds)} seconds: {error.Message}");
                 EmitRuntime(CgosRuntimeState.Reconnecting, retryAt.ToString("O", CultureInfo.InvariantCulture));
-                await Task.Delay(delay, cancellationToken);
+                try { await Task.Delay(delay, drained.Token); }
+                catch (OperationCanceledException) when (_playerControl.Drained.IsCancellationRequested && !cancellationToken.IsCancellationRequested) { return; }
                 reconnect.MarkAttempt();
                 if (_options.HumanMode) _playerControl.ClearPendingInput();
             }
@@ -730,12 +778,27 @@ internal sealed class CgosClient
                 if (message is CgosInfoMessage info && info.Payload.Equals(
                     "another login is being attempted using this user name", StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("CGOS replaced this connection with another login for the same user name.");
+                if (message is CgosMatchSetup && !_playerControl.TryBeginGame(_account.Label))
+                {
+                    await session.SendQuitAsync();
+                    return;
+                }
                 var command = await player.HandleAsync(message, session.ServerSupportsAnalyze, token);
                 EmitNotification(message, command);
+                if (message is CgosGameOver)
+                {
+                    _playerControl.EndGame(_account.Label);
+                    if (_playerControl.IsDraining)
+                    {
+                        await session.SendQuitAsync();
+                        return;
+                    }
+                }
                 if (command is not null) await session.SendAsync(command);
             },
             passwordSentAsync: null,
-            cancellationToken);
+            cancellationToken,
+            gracefulCancellation: () => _playerControl.IsDraining);
         cancellationToken.ThrowIfCancellationRequested();
         // CGOS may leave a player waiting without sending an explicit login acknowledgement.
         throw new CgosTransportException(session.IsAuthenticated

@@ -24,6 +24,7 @@
     "player",
     "human-player",
     "admin",
-    "game-notifications"
+    "game-notifications",
+    "drain-after-game"
   ]
 }

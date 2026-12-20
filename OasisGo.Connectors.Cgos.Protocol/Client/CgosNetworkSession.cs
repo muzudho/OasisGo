@@ -31,10 +31,16 @@ public sealed class CgosNetworkSession
 
     public bool ServerSupportsAnalyze { get; private set; }
 
+    public Task RunAsync(
+        Func<CgosServerMessage, CancellationToken, Task> handleMessageAsync,
+        Func<CancellationToken, Task>? passwordSentAsync,
+        CancellationToken cancellationToken) => RunAsync(handleMessageAsync, passwordSentAsync, cancellationToken, null);
+
     public async Task RunAsync(
         Func<CgosServerMessage, CancellationToken, Task> handleMessageAsync,
         Func<CancellationToken, Task>? passwordSentAsync,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<bool>? gracefulCancellation)
     {
         ArgumentNullException.ThrowIfNull(handleMessageAsync);
         var connectTimeout = _options.ConnectTimeout ?? TimeSpan.FromSeconds(15);
@@ -77,10 +83,10 @@ public sealed class CgosNetworkSession
         }
         finally
         {
-            if (!cancellationToken.IsCancellationRequested)
+            if (!cancellationToken.IsCancellationRequested || gracefulCancellation?.Invoke() == true)
             {
-                try { await SendQuitAsync(); }
-                catch (Exception exception) when (exception is IOException or InvalidOperationException or ObjectDisposedException)
+                try { await SendQuitAsync().WaitAsync(TimeSpan.FromSeconds(3)); }
+                catch (Exception exception) when (exception is IOException or InvalidOperationException or ObjectDisposedException or TimeoutException)
                 {
                     _log("# Could not send CGOS quit: " + exception.Message);
                 }

@@ -53,7 +53,11 @@ public partial class Game1
                     if (visible) _session.ActivateModalWindow(ActiveWindowId.CgosMatchNotification);
                     else _session.DeactivateModalWindow(ActiveWindowId.CgosMatchNotification);
                 },
-                () => PlayPlaceStoneSound(), PlayUpcomingMatchChime, GuiOperationLog.App),
+                () => PlayPlaceStoneSound(), PlayUpcomingMatchChime, GuiOperationLog.App)
+            {
+                CaptureResumeSelection = _session.CaptureCgosResumeSelection,
+                RestoreResumeSelection = _session.RestoreCgosResumeSelection,
+            },
             DrawCgosModule);
     }
 
