@@ -11,6 +11,15 @@ Game Oasis のサブモジュールとしてチェックアウトするか、両
 
 Game Oasis のロビーから同梱の囲碁機能を利用できます。既存のアセンブリ名・プロトコルを維持しています。
 
+## 外部ローカルアプリ
+
+`OasisGo.LocalMatch` は、将棋・連珠・チェスと同じローカルアプリ登録方式を利用する独立した囲碁対局の実行ファイルです。Game Oasis を起動せずに黒白を操作することもできます。Game Oasis から起動した場合は登録済みのエントリーとそのエンジンオプションを受け取ります。
+
+    dotnet publish OasisGo.LocalMatch/OasisGo.LocalMatch.csproj -c Release -o artifacts/local-match
+    dotnet artifacts/local-match/OasisGo.LocalMatch.dll --register-with-game-oasis
+
+`local-app.json` は実行ファイルと同じ配布フォルダーに置きます。ローカルリーグ対局、GTP プロトコル確認、SGF 保存場所報告にも対応しています。外部画面では中国ルールの盤サイズとコミを設定し、既存の対局ウィンドウおよび終局後の評価値レビューを利用します。大会ルール編集、SGF 入力と盤面編集、CGOS、ポン抜きの既存画面は引き続き互換ソース側で利用できます。
+
 ## 公開仕様とテストデータ
 
 - [Go Apps 実装リファレンス](PublicDocs/GoApps/README.md)

@@ -13,7 +13,7 @@ using KifuwarabeGo2026.Reference.MatchRunner.Go;
 using KifuwarabeGo2026.Reference.PlayDomain.Go;
 using KifuwarabeGo2026.Reference.PlayRoomGui.Go;
 
-internal static class GoLeagueMatchService
+public static class GoLeagueMatchService
 {
     private const int MoveLimit = 400;
 

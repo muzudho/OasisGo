@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.muzudho.oasisgo.local-match",
+  "title": "Oasis Go ローカルマッチ",
+  "caption": "黒・白プレイヤーを選び、囲碁の対局を行う",
+  "executable": "OasisGo.LocalMatch.exe",
+  "version": "1.0.0",
+  "lobbyBadge": "GTP",
+  "localLeagueGame": "Go",
+  "localLeague": {
+    "gameKey": "Go",
+    "displayName": "囲碁",
+    "engineProtocol": "gtp",
+    "firstPlayer": "黒",
+    "secondPlayer": "白",
+    "hourlyStartMinute": 0,
+    "providesEngineProtocolCheck": true
+  },
+  "gameRecordFolderKey": "Go",
+  "gameRecordFolders": {
+    "relativeTo": "lobbyData",
+    "file": "reports/oasisgo-local/record-folders.json"
+  }
+}

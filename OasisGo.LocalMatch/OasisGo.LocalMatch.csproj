@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="StationeryUI.Windows" Version="0.1.0" />
+    <ProjectReference Include="$(GameOasisRoot)GameOasis.Shared.Gui/GameOasis.Shared.Gui.csproj" />
+    <ProjectReference Include="../KifuwarabeGo2026.Reference.PlayRoomGui.Go.Windows/KifuwarabeGo2026.Reference.PlayRoomGui.Go.Windows.csproj" />
+    <Compile Include="$(GameOasisRoot)GameOasis.Shared/GameRecords/RecordFolderReportWriter.cs" Link="RecordFolderReportWriter.cs" />
+    <None Update="local-app.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
