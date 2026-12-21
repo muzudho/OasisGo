@@ -5,6 +5,7 @@ using KifuwarabeGo2026.FormalAdapter.Gtp;
 using KifuwarabeGo2026.Reference.MatchRunner.Go;
 using KifuwarabeGo2026.Reference.PlayRoomGui.Go.Windows;
 using OasisGo.LocalMatch;
+using OasisGo.TournamentRules;
 
 const string appId = "io.github.muzudho.oasisgo.local-match";
 const string roomId = "local-app:" + appId;
@@ -59,11 +60,14 @@ try
         throw new ArgumentException("Invalid Oasis Go local match arguments.");
 
     ReportFolders();
+    var tournamentFile = GoTournamentRulesFile.OpenDefault();
     var settings = new GoMatchSettings();
+    if (tournamentFile.Load().FirstOrDefault(rule => rule.Rule == GoRuleKind.Chinese) is { } firstRule)
+        settings = settings.WithRule(firstRule);
     string? message = null;
     while (true)
     {
-        using (var setup = new GoMatchSetupGame(request, settings, message))
+        using (var setup = new GoMatchSetupGame(request, settings, message, tournamentFile))
         {
             setup.Run();
             if (setup.Accepted is null) return 0;

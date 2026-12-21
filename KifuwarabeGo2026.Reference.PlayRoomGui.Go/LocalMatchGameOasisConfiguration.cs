@@ -12,7 +12,7 @@ using System.Text.Json;
 /// </summary>
 public static class LocalMatchGameOasisConfiguration
 {
-    public static ContractDocument Create(LocalMatchInitialPosition initialPosition, decimal komi, TimeSpan mainTime)
+    public static ContractDocument Create(LocalMatchInitialPosition initialPosition, decimal komi, TimeSpan mainTime, int moveLimit = 0)
     {
         ArgumentNullException.ThrowIfNull(initialPosition);
         if (initialPosition.BoardSize is not (9 or 13 or 19))
@@ -21,6 +21,8 @@ public static class LocalMatchGameOasisConfiguration
             throw new ArgumentOutOfRangeException(nameof(komi), komi, "Komi must be between -100 and 100.");
         if (mainTime < TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(mainTime), mainTime, "Main time cannot be negative.");
+        if (moveLimit is < 0 or > 9999)
+            throw new ArgumentOutOfRangeException(nameof(moveLimit));
 
         var document = new ConfigurationDocument(
             1,
@@ -34,7 +36,7 @@ public static class LocalMatchGameOasisConfiguration
                     stone.Point.Y,
                     FormatStone(stone.Stone)))
                 .ToArray(),
-            checked((long)mainTime.TotalMilliseconds));
+            checked((long)mainTime.TotalMilliseconds), moveLimit);
 
         return new ContractDocument(
             "application/json",
@@ -58,7 +60,8 @@ public static class LocalMatchGameOasisConfiguration
         string Ruleset,
         string StartingPlayer,
         SetupStoneDocument[] SetupStones,
-        long MainTimeMilliseconds);
+        long MainTimeMilliseconds,
+        int MoveLimit);
 
     private sealed record SetupStoneDocument(int X, int Y, string Color);
 }

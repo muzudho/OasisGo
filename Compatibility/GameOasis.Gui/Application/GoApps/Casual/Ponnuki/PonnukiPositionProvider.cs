@@ -126,85 +126,15 @@ public static class PonnukiPositionProvider
             : new(value, false, "This board size is not supported by this GUI.");
     }
 
-    public static async Task<(bool IsSupported, string Message)> CheckCapabilityAsync(GtpEngineProfile profile)
+    public static Task<(bool IsSupported, string Message)> CheckCapabilityAsync(GtpEngineProfile profile)
     {
         if (GtpEngineExecutableGuard.IsGuiApplication(profile))
-            return (false, GtpEngineExecutableGuard.GuiSelectedMessage);
-
-        var settings = CreateSettings(profile);
-        await using var client = new GtpEngineClient(settings, TimeSpan.FromSeconds(75));
-        await client.StartAsync();
-        // If the engine advertises apps, confirm the provider role using this same process.
-        var knownApps = await client.SendCommandAsync("known_command kfw-list-apps");
-        if (knownApps.IsSuccess && knownApps.Payload.Trim().Equals("true", StringComparison.OrdinalIgnoreCase))
-        {
-            var apps = await client.SendCommandAsync("kfw-list-apps provider");
-            if (!apps.IsSuccess) apps = await client.SendCommandAsync("kfw-list-apps");
-            if (!apps.IsSuccess || !apps.Payload.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-                    .Contains("ponnuki", StringComparer.Ordinal))
-                return (false, "PONNUKI v1 NOT SUPPORTED");
-        }
-        var startResponse = await client.SendCommandAsync("known_command kfw-start-app");
-        var endResponse = await client.SendCommandAsync("known_command kfw-end-app");
-        var makePositionResponse = await client.SendCommandAsync("known_command kfw-make-position");
-        var listenMoveResponse = await client.SendCommandAsync("known_command kfw-listen-move");
-        listenMoveResponse.ThrowIfError("known_command kfw-listen-move");
-        var supportsLifecycle = startResponse.IsSuccess && endResponse.IsSuccess &&
-                                startResponse.Payload.Trim().Equals("true", StringComparison.OrdinalIgnoreCase) &&
-                                endResponse.Payload.Trim().Equals("true", StringComparison.OrdinalIgnoreCase);
-        var supportsLegacyStart = makePositionResponse.IsSuccess &&
-                                  makePositionResponse.Payload.Trim().Equals("true", StringComparison.OrdinalIgnoreCase);
-        var supported = (supportsLifecycle || supportsLegacyStart) &&
-                        listenMoveResponse.Payload.Trim().Equals("true", StringComparison.OrdinalIgnoreCase);
-        return supported
-            ? (true, supportsLifecycle ? "PONNUKI v1 LIFECYCLE READY" : "PONNUKI v1 LEGACY READY")
-            : (false, "PONNUKI v1 NOT SUPPORTED");
+            return Task.FromResult((false, GtpEngineExecutableGuard.GuiSelectedMessage));
+        return PonnukiProviderProtocol.CheckCapabilityAsync(CreateSettings(profile));
     }
 
-    public static async Task<GoGameRecord> MakePositionAsync(GtpEngineProfile profile)
-    {
-        var app = CasualAppCatalog.Ponnuki;
-        var settings = CreateSettings(profile);
-
-        await using var client = new GtpEngineClient(settings, TimeSpan.FromSeconds(10));
-        await client.StartAsync();
-        var command = $"kfw-make-position {app.Id} {app.Version} {app.BoardSize} {app.InitialRandomMoveCount}";
-        var response = await client.SendCommandAsync(command);
-        response.ThrowIfError(command);
-
-        return ParsePosition(response.Payload);
-    }
-
-    internal static GoGameRecord ParsePosition(string payload)
-    {
-        var app = CasualAppCatalog.Ponnuki;
-        var document = JsonSerializer.Deserialize<PonnukiPositionDocument>(
-            payload,
-            new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
-            ?? throw new InvalidOperationException("The App Provider returned an empty position.");
-        if (!string.Equals(document.App, app.Id, StringComparison.OrdinalIgnoreCase) ||
-            document.Version != app.Version || !GtpEngineGuiOptions.IsSupportedBoardSize(document.BoardSize))
-            throw new InvalidOperationException("The App Provider returned an incompatible Ponnuki position.");
-
-        var record = new GoGameRecord
-        {
-            GameName = "Ponnuki",
-            RuleName = "Ponnuki v1",
-            BoardSize = document.BoardSize,
-            Komi = 0m,
-        };
-        AddStones(record, document.Black, GoStone.Black);
-        AddStones(record, document.White, GoStone.White);
-        return record;
-    }
-
-    internal static int ParseSeed(string payload)
-    {
-        using var json = JsonDocument.Parse(payload);
-        return json.RootElement.TryGetProperty("seed", out var seedElement) && seedElement.TryGetInt32(out var seed)
-            ? seed
-            : throw new InvalidOperationException("The App Provider did not return the random seed.");
-    }
+    public static Task<GoGameRecord> MakePositionAsync(GtpEngineProfile profile) =>
+        PonnukiProviderProtocol.MakePositionAsync(CreateSettings(profile));
 
     internal static GtpEngineSettings CreateSettings(GtpEngineProfile profile) =>
         new(
@@ -218,25 +148,4 @@ public static class PonnukiPositionProvider
             "ponnuki",
             "provider");
 
-    private static void AddStones(GoGameRecord record, IReadOnlyList<string>? vertices, GoStone stone)
-    {
-        if (vertices is null) return;
-        foreach (var vertex in vertices)
-        {
-            if (!GtpCoordinate.TryParseVertex(vertex, record.BoardSize, out var point))
-                throw new InvalidOperationException($"The App Provider returned an invalid vertex: {vertex}");
-            record.SetupStones.Add(new GoGameSetupStone(stone, point));
-        }
-    }
-
-    private sealed class PonnukiPositionDocument
-    {
-        public string App { get; set; } = "";
-        public int Version { get; set; }
-        public int BoardSize { get; set; }
-        public List<string> Black { get; set; } = [];
-        public List<string> White { get; set; } = [];
-        public string ToPlay { get; set; } = "black";
-        public int Seed { get; set; }
-    }
 }

@@ -6,6 +6,11 @@ using KifuwarabeGo2026.FormalAdapter.Gtp.Client;
 using KifuwarabeGo2026.FormalAdapter.Gtp.Protocol;
 using KifuwarabeGo2026.Reference.PlayDomain.Go;
 using KifuwarabeGo2026.Reference.PlayRoomGui.Go;
+using KifuwarabeGo2026.Reference.PlayRoomEngine.Go.Match;
+using KifuwarabeGo2026.Reference.PlayerEngine.Go.GtpExtensions.Capabilities;
+using KifuwarabeGo2026.Reference.PlayerEngine.Go.GtpExtensions.Engines;
+using KifuwarabeGo2026.Reference.PlayerEngine.Go.GtpExtensions.InitialPosition;
+using KifuwarabeGo2026.Reference.PlayerEngine.Go.GtpExtensions.Integration;
 
 public enum GoLocalMatchActionKind { Play, Pass, Resign }
 
@@ -54,13 +59,23 @@ public sealed class GoLocalMatchGtpController : IAsyncDisposable
                 if (supportsAnalysis.IsSuccess && supportsAnalysis.Payload.Trim().Equals("true", StringComparison.OrdinalIgnoreCase))
                     _analysisEngines.Add(stone.Value);
             }
-            await engine.SendCommandExpectSuccessAsync($"boardsize {_plan.BoardSize}", cancellationToken);
-            await engine.SendCommandExpectSuccessAsync("clear_board", cancellationToken);
-            await engine.SendCommandExpectSuccessAsync($"komi {_plan.Komi.ToString(CultureInfo.InvariantCulture)}", cancellationToken);
-            foreach (var setup in _plan.SetupStones)
-                await engine.SendCommandExpectSuccessAsync(
-                    $"play {Color(setup.Stone)} {Vertex(setup.Point, _plan.BoardSize)}",
-                    cancellationToken);
+            if (_plan.SetupStones.Count == 0 && _plan.StartingPlayer == GoStone.Black)
+            {
+                await engine.SendCommandExpectSuccessAsync($"boardsize {_plan.BoardSize}", cancellationToken);
+                await engine.SendCommandExpectSuccessAsync("clear_board", cancellationToken);
+                await engine.SendCommandExpectSuccessAsync($"komi {_plan.Komi.ToString(CultureInfo.InvariantCulture)}", cancellationToken);
+            }
+            else
+            {
+                var request = new InitialPositionRequest(_plan.BoardSize, _plan.Komi, _plan.StartingPlayer,
+                    _plan.SetupStones.Select(stone => new MatchSetupStone(stone.Stone, stone.Point)));
+                var capabilities = await new GtpCapabilityProbe().ProbeInitialPositionAsync(new GtpEngineClientCommandSession(engine), cancellationToken);
+                var profile = BuiltInGtpProfiles.Resolve(capabilities, connection.InitialPositionProfileId);
+                var result = await new InitialPositionConcierge().ExecuteAsync(new GtpInitialPositionExecutionHost(engine), request,
+                    capabilities, profile, cancellationToken: cancellationToken);
+                if (!result.IsVerified)
+                    throw new InvalidOperationException($"{connection.DisplayName}: 初期局面をエンジンに正しく設定できたか確認できませんでした。");
+            }
             // A switching wrapper selects the actual child on the first board command.
             _recordOptions[stone.Value] = await engine.ReadRecordOptionsAsync(cancellationToken);
         }

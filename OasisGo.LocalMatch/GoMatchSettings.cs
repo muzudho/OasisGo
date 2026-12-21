@@ -6,6 +6,7 @@ using KifuwarabeGo2026.GameOasis.Contracts.Common;
 using KifuwarabeGo2026.GameOasis.Contracts.PlayRoom;
 using KifuwarabeGo2026.GameOasis.Gui.Application.GameOasis;
 using KifuwarabeGo2026.Reference.PlayDomain.Go;
+using OasisGo.TournamentRules;
 
 internal sealed record GoMatchPlayer(string Id, string Name, LocalApplicationEngine? Engine = null,
     IReadOnlyDictionary<string, string>? Options = null)
@@ -42,11 +43,19 @@ internal sealed record GoMatchSettings
 {
     public GoMatchPlayer Black { get; init; } = new("human", "Human");
     public GoMatchPlayer White { get; init; } = new("human", "Human");
-    public int BoardSize { get; init; } = 9;
-    public decimal Komi { get; init; } = 7m;
+    public TournamentRules Rule { get; init; } = new() { DisplayName = "Default 9-ro", Rule = GoRuleKind.Chinese,
+        BoardSize = 9, Komi = 7m, MoveLimit = 0 };
+    public int BoardSize => Rule.BoardSize;
+    public LocalMatchInitialPosition InitialPosition { get; init; } = new(9, GoStone.Black, []);
+
+    public GoMatchSettings WithRule(TournamentRules rule) => this with
+    {
+        Rule = rule,
+        InitialPosition = rule.BoardSize == BoardSize ? InitialPosition : new(rule.BoardSize, GoStone.Black, []),
+    };
 
     public PlayRoomLaunchRequest CreateRequest() => new(1, Guid.NewGuid().ToString("N"), PlayRoomIds.Match,
         GameOasisOfficialNames.Go, new PlaySpaceTypeId(GameOasisOfficialNames.Go),
-        LocalMatchGameOasisConfiguration.Create(new(BoardSize, GoStone.Black, []), Komi, TimeSpan.Zero),
+        LocalMatchGameOasisConfiguration.Create(InitialPosition, Rule.Komi, Rule.MainTime, Rule.MoveLimit),
         null, [Black.CreateParticipant("black"), White.CreateParticipant("white")]);
 }

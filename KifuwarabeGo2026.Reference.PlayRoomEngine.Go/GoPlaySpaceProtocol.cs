@@ -44,7 +44,8 @@ public sealed class GoPlaySpaceProtocol : IPlaySpaceProtocol
                 "ruleset":{"const":"chinese-area"},
                 "startingPlayer":{"enum":["black","white"]},
                 "setupStones":{"type":"array","items":{"type":"object","required":["x","y","color"],"properties":{"x":{"type":"integer","minimum":0},"y":{"type":"integer","minimum":0},"color":{"enum":["black","white"]}},"additionalProperties":false}},
-                "mainTimeMilliseconds":{"type":"integer","minimum":0}
+                "mainTimeMilliseconds":{"type":"integer","minimum":0},
+                "moveLimit":{"type":"integer","minimum":0,"maximum":9999}
               },
               "additionalProperties":false
             }
@@ -85,6 +86,7 @@ public sealed class GoPlaySpaceProtocol : IPlaySpaceProtocol
             Board = board,
             NextToPlay = nextToPlay,
             Komi = configuration.Komi,
+            MoveLimit = configuration.MoveLimit,
             MainTimeMilliseconds = configuration.MainTimeMilliseconds,
             BlackTimeLeftMilliseconds = configuration.MainTimeMilliseconds,
             WhiteTimeLeftMilliseconds = configuration.MainTimeMilliseconds,
@@ -196,6 +198,8 @@ public sealed class GoPlaySpaceProtocol : IPlaySpaceProtocol
             session.Revision++;
             if (!session.IsTerminal && session.ConsecutivePasses >= 2)
                 FinalizeByAreaScore(session);
+            else if (!session.IsTerminal && session.MoveLimit > 0 && session.MoveHistory.Count >= session.MoveLimit)
+                FinalizeByAreaScore(session, "move-limit-area-score");
             var eventDocument = Document(GoSchemas.Event, new GoEventDocument(
                 1,
                 actionType,
@@ -221,7 +225,7 @@ public sealed class GoPlaySpaceProtocol : IPlaySpaceProtocol
             : SessionNotFound<PlaySpaceSessionClosed>(request.SessionId));
     }
 
-    private static void FinalizeByAreaScore(Session session)
+    private static void FinalizeByAreaScore(Session session, string reason = "two-passes-area-score")
     {
         var (blackArea, whiteArea) = session.Board.ScoreArea();
         var blackScore = (decimal)blackArea;
@@ -230,9 +234,9 @@ public sealed class GoPlaySpaceProtocol : IPlaySpaceProtocol
         session.IsTerminal = true;
         session.Outcome = difference switch
         {
-            > 0 => new(1, "winner", "black", "two-passes-area-score", blackScore, whiteScore, difference),
-            < 0 => new(1, "winner", "white", "two-passes-area-score", blackScore, whiteScore, -difference),
-            _ => new(1, "draw", null, "two-passes-area-score", blackScore, whiteScore, 0),
+            > 0 => new(1, "winner", "black", reason, blackScore, whiteScore, difference),
+            < 0 => new(1, "winner", "white", reason, blackScore, whiteScore, -difference),
+            _ => new(1, "draw", null, reason, blackScore, whiteScore, 0),
         };
     }
 
@@ -248,6 +252,7 @@ public sealed class GoPlaySpaceProtocol : IPlaySpaceProtocol
         if (configuration.BoardSize is not (9 or 13 or 19)) return Failure<GoConfigurationDocument>("invalid-board-size", "BoardSize must be 9, 13, or 19.");
         if (configuration.Komi < -100 || configuration.Komi > 100) return Failure<GoConfigurationDocument>("invalid-komi", "Komi must be between -100 and 100.");
         if (configuration.MainTimeMilliseconds is < 0) return Failure<GoConfigurationDocument>("invalid-main-time", "MainTimeMilliseconds cannot be negative.");
+        if (configuration.MoveLimit is < 0 or > 9999) return Failure<GoConfigurationDocument>("invalid-move-limit", "MoveLimit must be between 0 and 9999.");
         if (configuration.Ruleset != "chinese-area") return Failure<GoConfigurationDocument>("unsupported-ruleset", "Only chinese-area is supported in v1.");
         if (!TryStone(configuration.StartingPlayer, out _)) return Failure<GoConfigurationDocument>("invalid-starting-player", "StartingPlayer must be black or white.");
         var occupied = new HashSet<GoPoint>();
@@ -349,6 +354,7 @@ public sealed class GoPlaySpaceProtocol : IPlaySpaceProtocol
         public required GoBoard Board { get; set; }
         public required GoStone NextToPlay { get; set; }
         public required decimal Komi { get; init; }
+        public int MoveLimit { get; init; }
         public long? MainTimeMilliseconds { get; init; }
         public long? BlackTimeLeftMilliseconds { get; set; }
         public long? WhiteTimeLeftMilliseconds { get; set; }

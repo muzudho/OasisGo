@@ -55,6 +55,7 @@ public sealed class GoStdioMatchLauncher(Func<PlayRoomLaunchRequest, ProcessStar
             {
                 GameName = "Game Oasis Local Match", BoardSize = plan.BoardSize, Komi = plan.Komi,
                 RuleName = plan.Ruleset, TimeLimit = plan.MainTime, PlayedDate = DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                StartingPlayer = plan.StartingPlayer,
                 BlackPlayerName = plan.Participants.FirstOrDefault(p => p.RoleId == "black")?.DisplayName ?? "Black",
                 WhitePlayerName = plan.Participants.FirstOrDefault(p => p.RoleId == "white")?.DisplayName ?? "White",
                 GameComment = RecordEngineOptions.AppendComment(RecordEngineOptions.Comment("black", players.RecordOptions(GoStone.Black)),

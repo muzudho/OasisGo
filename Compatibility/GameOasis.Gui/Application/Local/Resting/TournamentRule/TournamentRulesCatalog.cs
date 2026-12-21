@@ -13,7 +13,7 @@ using System.Text.Json;
 public sealed class TournamentRulesCatalog : ITournamentRulesCatalog
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-    private PlaySpaceConfigurationCatalog _catalog => PlaySpaceConfigurationCatalog.Load(ApplicationSettingsTournamentRulesStore.Instance);
+    private PlaySpaceConfigurationCatalog _catalog => PlaySpaceConfigurationCatalog.Load(GoTournamentRulesStore.Instance);
 
     private TournamentRulesCatalog() { }
 
@@ -61,17 +61,18 @@ public sealed class TournamentRulesCatalog : ITournamentRulesCatalog
         rules.MainTimeMinutes = totalSeconds / 60;
         rules.MainTimeSeconds = totalSeconds % 60;
         rules.MoveLimit = Math.Clamp(rules.MoveLimit, 0, 9999);
-        rules.FilePath = ApplicationSettings.FilePath;
+        rules.FilePath = GoTournamentRulesStore.Instance.ListPath;
         return rules;
     }
 
-    private sealed class ApplicationSettingsTournamentRulesStore : IPlaySpaceConfigurationProfileStore
+    private sealed class GoTournamentRulesStore : IPlaySpaceConfigurationProfileStore
     {
-        public static ApplicationSettingsTournamentRulesStore Instance { get; } = new();
-        public string ListPath => ApplicationSettings.FilePath;
+        public static GoTournamentRulesStore Instance { get; } = new();
+        private readonly GoTournamentRulesFile _file = GoTournamentRulesFile.OpenDefault();
+        public string ListPath => _file.PathName;
         public IReadOnlyList<PlaySpaceConfigurationProfile> Load() =>
-            ApplicationSettings.Current.TournamentRules.Select(rule => ToProfile(NormalizeForApplicationSettings(rule))).ToList();
+            _file.Load().Select(rule => ToProfile(NormalizeForApplicationSettings(rule))).ToList();
         public void Save(IEnumerable<PlaySpaceConfigurationProfile> profiles) =>
-            ApplicationSettings.SaveTournamentRules(profiles.Select(FromProfile));
+            _file.Save(profiles.Select(FromProfile).ToList());
     }
 }

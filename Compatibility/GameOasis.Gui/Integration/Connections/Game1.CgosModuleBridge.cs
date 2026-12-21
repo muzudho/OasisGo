@@ -17,7 +17,10 @@ using OasisGo.Connectors.Cgos.Gui;
 
 public partial class Game1
 {
-    private IConnectorGuiModule? CgosModule => _lobbyGuiController.Connectors?.Cgos is { } package
+    static partial void AddBundledConnectorRegistrations(List<ConnectorRegistration> registrations) =>
+        registrations.Add(CgosConnectorRegistration.BundledCgos);
+
+    private IConnectorGuiModule? CgosModule => CgosConnectorRegistration.Find(_lobbyGuiController.Connectors) is { } package
         ? _connectorModules.GetValueOrDefault(package.Id) : null;
     private ICgosGuiPresentation? CgosUi => CgosModule as ICgosGuiPresentation;
     private ICgosRuntime? CgosRuntime => CgosUi?.Runtime;
@@ -36,20 +39,20 @@ public partial class Game1
     static partial void ConfigureBuiltInConnectorModule(ConnectorRegistration package,
         ref IReadOnlySet<string>? sharedAssemblies, ref Func<string?>? fallbackManifest)
     {
-        if (package.Id != ConnectorRegistrationCatalog.CgosId) return;
+        if (package.Id != CgosConnectorRegistration.CgosId) return;
         sharedAssemblies = CgosGuiHost.SharedAssemblies;
         fallbackManifest = FindBundledCgosGuiManifest;
     }
 
     partial void ResolveBuiltInConnectorService(string registrationId, Type type, ref object? service)
     {
-        if (registrationId == ConnectorRegistrationCatalog.CgosId && type == typeof(CgosGuiHost))
+        if (registrationId == CgosConnectorRegistration.CgosId && type == typeof(CgosGuiHost))
             service = CreateCgosGuiHost();
     }
 
     partial void ConfigureBuiltInConnectorHomeItems(List<LobbyHomeItem> items, HashSet<string> represented)
     {
-        if (_lobbyGuiController.Connectors?.Cgos is { } cgos)
+        if (CgosConnectorRegistration.Find(_lobbyGuiController.Connectors) is { } cgos)
             represented.Add(cgos.Id);
         else
             items.RemoveAll(item => item.Target == LobbyHomeTarget.OnlineMatch);
@@ -58,16 +61,16 @@ public partial class Game1
     partial void OpenBuiltInOnlineMatch()
     {
         GuiOperationLog.User("Pressed CGOS button", "Navigate from title to CGOS connection selection");
-        if (_lobbyGuiController.Connectors?.Cgos is { } package) OpenConnectorModule(package.Id);
+        if (CgosConnectorRegistration.Find(_lobbyGuiController.Connectors) is { } package) OpenConnectorModule(package.Id);
     }
 
     partial void OnBuiltInConnectorUpdateFailed(ConnectorRegistration? source)
     {
-        if (source?.Id == ConnectorRegistrationCatalog.CgosId &&
+        if (source?.Id == CgosConnectorRegistration.CgosId &&
             _session.UseKind == GoAppUseKind.CgosClient && CgosUi is null)
         {
             ReturnToLobbyWithConnections();
-            ShowMessage(_connectorRegistrationMessage, ConnectorRegistrationCatalog.BundledCgos.DisplayName);
+            ShowMessage(_connectorRegistrationMessage, CgosConnectorRegistration.BundledCgos.DisplayName);
         }
     }
 

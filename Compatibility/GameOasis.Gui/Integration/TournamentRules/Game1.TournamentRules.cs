@@ -12,24 +12,14 @@ public partial class Game1
     private void OpenGoTournamentRuleSelector()
     {
         var previousId=_session.CurrentTournamentRules.Id;
-        var changed=false;
-        var catalog=new GoTournamentRuleCatalog(
-            ()=>Application.Local.Resting.TournamentRule.TournamentRulesCatalog.LoadFromDefaultLocation().Rules,
-            rules=>
-            {
-                var previous=ApplicationSettings.Current.TournamentRules;
-                try { ApplicationSettings.SaveTournamentRules(rules);changed=true; }
-                catch { ApplicationSettings.Current.TournamentRules=previous;throw; }
-            },ApplicationSettings.FilePath);
+        var file=GoTournamentRulesFile.OpenDefault();
+        var catalog=file.CreateCatalog();
         void Finish(string? selectedId)
         {
-            if(changed || selectedId is not null)
-            {
-                var rules=ApplicationSettings.Current.TournamentRules;
-                _session.SetTournamentRules(rules);
-                var index=rules.FindIndex(rule=>rule.Id==(selectedId ?? previousId));
-                _session.SelectTournamentRules(Math.Max(0,index));
-            }
+            var rules=Application.Local.Resting.TournamentRule.TournamentRulesCatalog.LoadFromDefaultLocation().Rules.ToList();
+            _session.SetTournamentRules(rules);
+            var index=rules.FindIndex(rule=>rule.Id==(selectedId ?? previousId));
+            _session.SelectTournamentRules(Math.Max(0,index));
             _tournamentRuleSelector=null;
         }
         var controller=new TournamentRuleController(new TournamentRuleSession(catalog,previousId));

@@ -32,6 +32,7 @@ public sealed class SgfGoGameRecord
 
     public decimal Komi { get; set; } = 6.5m;
     public TimeSpan TimeLimit { get; set; }
+    public GoStone? StartingPlayer { get; set; }
     public IList<SgfGoSetupStone> SetupStones { get; } = new List<SgfGoSetupStone>();
     public IList<SgfGoMove> Moves { get; } = new List<SgfGoMove>();
 }

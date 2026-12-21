@@ -1,5 +1,5 @@
+using KifuwarabeGo2026.FormalAdapter.Gtp.Client;
 using KifuwarabeGo2026.GameOasis.Gui.Application.Local.Playing;
-using KifuwarabeGo2026.FormalAdapter.Gtp.PlayerEngine;
 using KifuwarabeGo2026.Reference.PlayDomain.Go;
 using System;
 using System.Text.Json;
@@ -13,9 +13,9 @@ public sealed class PonnukiProviderGameSession : IAsyncDisposable
     private bool _usesAppLifecycle;
     private bool _appStarted;
 
-    public PonnukiProviderGameSession(GtpEngineProfile profile)
+    public PonnukiProviderGameSession(GtpEngineSettings settings)
     {
-        _client = new GtpEngineClient(PonnukiPositionProvider.CreateSettings(profile), TimeSpan.FromSeconds(10));
+        _client = new GtpEngineClient(settings, TimeSpan.FromSeconds(10));
     }
 
     public int Seed { get; private set; }
@@ -33,8 +33,8 @@ public sealed class PonnukiProviderGameSession : IAsyncDisposable
         var response = await _client.SendCommandAsync(command);
         response.ThrowIfError(command);
         _appStarted = _usesAppLifecycle;
-        Seed = PonnukiPositionProvider.ParseSeed(response.Payload);
-        return PonnukiPositionProvider.ParsePosition(response.Payload);
+        Seed = PonnukiProviderProtocol.ParseSeed(response.Payload);
+        return PonnukiProviderProtocol.ParsePosition(response.Payload);
     }
 
     public async Task<PonnukiMoveResult> ListenMoveAsync(string vertex)

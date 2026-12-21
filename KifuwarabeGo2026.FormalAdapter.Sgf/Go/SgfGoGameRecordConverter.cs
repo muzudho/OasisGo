@@ -60,6 +60,8 @@ public static class SgfGoGameRecordConverter
         AddIf(root, "GC", record.GameComment);
         AddSetup(root, record, GoStone.Black, "AB");
         AddSetup(root, record, GoStone.White, "AW");
+        if (record.StartingPlayer is { } startingPlayer)
+            Add(root, "PL", startingPlayer switch { GoStone.Black => "B", GoStone.White => "W", _ => throw new ArgumentException("Invalid starting player.") });
         AddIf(root, "C", record.RootComment);
         tree.Sequence.Add(root);
 
@@ -120,6 +122,7 @@ public static class SgfGoGameRecordConverter
         record.Result = Value(root, "RE") ?? "";
         record.RootComment = Value(root, "C") ?? "";
         record.GameComment = Value(root, "GC") ?? "";
+        record.StartingPlayer = Value(root, "PL") switch { "B" => GoStone.Black, "W" => GoStone.White, _ => null };
     }
 
     private static void AddSetup(SgfGoGameRecord record, SgfProperty? property, GoStone stone, string identifier)

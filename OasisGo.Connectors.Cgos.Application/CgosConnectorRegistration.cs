@@ -1,6 +1,6 @@
 namespace KifuwarabeGo2026.GameOasis.Application.Catalogs;
 
-public sealed partial class ConnectorRegistrationCatalog
+public static class CgosConnectorRegistration
 {
     public const string CgosId = "io.github.muzudho.gameoasis.connectors.cgos";
     public const string CgosTransport = "game-oasis.cgos-stdio.v1";
@@ -11,12 +11,6 @@ public sealed partial class ConnectorRegistrationCatalog
         LogFolder = "Cgos",
     };
 
-    static partial void AddBundledDefinitions(List<ConnectorRegistration> registrations) => registrations.Add(BundledCgos);
-
-    public ConnectorRegistration? Cgos => Registrations.FirstOrDefault(item =>
+    public static ConnectorRegistration? Find(ConnectorRegistrationCatalog? catalog) => catalog?.Registrations.FirstOrDefault(item =>
         item.Protocol == BundledCgos.Protocol && item.Transport == BundledCgos.Transport);
-
-    public bool IsCgosRegistered => Cgos is not null;
-
-    public void AddBundledCgos() => AddBundled(CgosId);
 }

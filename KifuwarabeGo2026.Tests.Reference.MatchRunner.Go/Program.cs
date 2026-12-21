@@ -8,6 +8,8 @@ using KifuwarabeGo2026.GameOasis.Contracts.PlayRoom;
 using KifuwarabeGo2026.PlayRoom.Launching;
 using KifuwarabeGo2026.PlayRoomGui.JsonLines;
 using KifuwarabeGo2026.Reference.MatchRunner.Go;
+using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Casual.Ponnuki;
+using KifuwarabeGo2026.FormalAdapter.Gtp.Client;
 
 internal static class Program
 {
@@ -16,7 +18,7 @@ internal static class Program
     private static async Task<int> Main(string[] args)
     {
         if (args.FirstOrDefault() == "--window") return Window(args[1]);
-        if (args.FirstOrDefault() == "--gtp") return Gtp(args.Contains("--analysis"));
+        if (args.FirstOrDefault() == "--gtp") return Gtp(args.Contains("--analysis"), args.Contains("--setup"), args.Contains("--ponnuki-provider"));
         try
         {
             CheckRecordOptions();
@@ -35,7 +37,23 @@ internal static class Program
                     completed.Message + " " + completed.Diagnostic);
                 Check(completed.GameRecord is not null && SgfGoGameRecordConverter.Parse(completed.GameRecord.Content).GameComment.Contains("EngineOptions v1 black: MaxDepth=2"), "local match returns recorded engine settings");
                 Console.WriteLine("PASS official runner -> official host -> two GTP players -> scored completion");
-                if (args[0] == "--real-host") await CheckLeagueHostAsync(Path.GetFullPath(args[1]));
+                if (args[0] == "--real-host")
+                {
+                    var setup = Request(ai: true, setup: true) with
+                    {
+                        Configuration = new("application/json", Game + ".configuration.v1",
+                            "{\"version\":1,\"boardSize\":9,\"komi\":6.5,\"ruleset\":\"chinese-area\",\"startingPlayer\":\"white\",\"moveLimit\":1,\"setupStones\":[{\"x\":0,\"y\":0,\"color\":\"black\"}]}")
+                    };
+                    var edited = await launcher.LaunchAsync(setup, cancellationToken: deadline.Token);
+                    Check(edited.IsNormalExit && edited.Match?.Reason == "move-limit-area-score", "edited match reaches the tournament move limit: " + edited.Message);
+                    var editedRecord = SgfGoGameRecordConverter.Parse(edited.GameRecord!.Content);
+                    Check(editedRecord.StartingPlayer == KifuwarabeGo2026.Reference.PlayDomain.Go.GoStone.White &&
+                        editedRecord.SetupStones.Count == 1 && editedRecord.Moves.Count == 1 &&
+                        editedRecord.Moves[0].Stone == editedRecord.StartingPlayer, "edited position and first player are saved in SGF");
+                    Console.WriteLine("PASS edited position -> GTP atomic setup -> move limit -> SGF");
+                    await CheckPonnukiProviderAsync();
+                    await CheckLeagueHostAsync(Path.GetFullPath(args[1]));
+                }
                 return 0;
             }
             foreach (var scenario in new[] { "passes", "capture", "resign", "close", "stale", "wrong-role", "bad-id", "crash", "no-exit", "ai", "analysis", "review", "cancel" })
@@ -130,11 +148,11 @@ internal static class Program
         return start;
     }
 
-    private static PlayRoomLaunchRequest Request(bool ai = false, bool analysis = false)
+    private static PlayRoomLaunchRequest Request(bool ai = false, bool analysis = false, bool setup = false)
     {
         var computer = new ContractDocument("application/json", PlayerConnectionSchemas.GtpProcessV1,
             JsonSerializer.Serialize(new { executablePath = "dotnet", workingDirectory = AppContext.BaseDirectory,
-                arguments = "\"" + Assembly.GetExecutingAssembly().Location + "\" --gtp" + (analysis ? " --analysis" : ""), enableGtpLog = false }, Json));
+                arguments = "\"" + Assembly.GetExecutingAssembly().Location + "\" --gtp" + (analysis ? " --analysis" : "") + (setup ? " --setup" : ""), enableGtpLog = false }, Json));
         return new(1, Guid.NewGuid().ToString("N"), "match", Game, new(Game),
             new("application/json", Game + ".configuration.v1",
                 "{\"version\":1,\"boardSize\":9,\"komi\":6.5,\"ruleset\":\"chinese-area\",\"startingPlayer\":\"black\",\"setupStones\":[]}"),
@@ -257,7 +275,21 @@ internal static class Program
         catch (Exception ex) { Console.Error.WriteLine(ex); return 8; }
     }
 
-    private static int Gtp(bool analysis)
+    private static async Task CheckPonnukiProviderAsync()
+    {
+        var settings = new GtpEngineSettings("provider", "dotnet", AppContext.BaseDirectory,
+            "\"" + Assembly.GetExecutingAssembly().Location + "\" --gtp --ponnuki-provider", false,
+            AppId: "ponnuki", Role: "provider");
+        Check((await PonnukiProviderProtocol.CheckCapabilityAsync(settings)).IsSupported, "Ponnuki provider capability");
+        await using var provider = new PonnukiProviderGameSession(settings);
+        var position = await provider.StartAsync();
+        Check(position.SetupStones.Count == 2 && provider.Seed == 42, "Ponnuki provider initial position and seed");
+        var move = await provider.ListenMoveAsync("C3");
+        Check(move.Accepted && move.GameOver && move.Winner == "black", "Ponnuki provider accepts a move and reports the result");
+        Console.WriteLine("PASS independent Ponnuki provider lifecycle");
+    }
+
+    private static int Gtp(bool analysis, bool setup, bool ponnuki)
     {
         while (Console.ReadLine() is { } line)
         {
@@ -266,11 +298,17 @@ internal static class Program
             var command = tokens[id.Length > 0 ? 1 : 0];
             var payload = command switch
             {
-                "known_command" => tokens[^1] == "kfw-options" || analysis && tokens[^1] == "cgos-genmove_analyze" ? "true" : "false",
+                "known_command" => tokens[^1] == "kfw-options" || analysis && tokens[^1] == "cgos-genmove_analyze" ||
+                    setup && tokens[^1] is "kfw-begin-position" or "kfw-add-black" or "kfw-add-white" or "kfw-set-to-play" or "kfw-commit-position" or "kfw-abort-position" ||
+                    ponnuki && tokens[^1] is "kfw-list-apps" or "kfw-start-app" or "kfw-end-app" or "kfw-listen-move" ? "true" : "false",
+                "list_commands" when setup => "\nkfw-begin-position\nkfw-add-black\nkfw-add-white\nkfw-set-to-play\nkfw-commit-position\nkfw-abort-position",
+                "kfw-list-apps" when ponnuki => "ponnuki",
+                "kfw-start-app" when ponnuki => "{\"app\":\"ponnuki\",\"version\":1,\"boardSize\":9,\"black\":[\"A1\"],\"white\":[\"B2\"],\"seed\":42}",
+                "kfw-listen-move" when ponnuki => "{\"accepted\":true,\"gameOver\":true,\"winner\":\"black\"}",
                 "kfw-options" => "{\"version\":1,\"options\":[{\"id\":\"MaxDepth\",\"type\":\"spin\",\"value\":\"2\"},{\"id\":\"Password\",\"type\":\"spin\",\"value\":\"1234\"}]}",
                 "cgos-genmove_analyze" when analysis => "\n{\"moves\":[{\"move\":\"pass\",\"winrate\":0.75,\"score\":2}]}\nplay pass",
                 "genmove" => "pass",
-                "name" => "Test",
+                "name" => setup ? "Kifuwarabe Test" : "Test",
                 "version" => "1",
                 "protocol_version" => "2",
                 _ => "",

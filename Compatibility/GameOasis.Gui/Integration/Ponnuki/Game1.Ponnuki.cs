@@ -90,7 +90,7 @@ public partial class Game1
             SaveGoParticipationProfiles(_session.GtpEngineProfiles);
             var provider = _session.GetPonnukiProviderProfileForStart(seeds.Provider);
             StopPonnukiProviderGame();
-            _ponnukiProviderGameSession = new PonnukiProviderGameSession(provider);
+            _ponnukiProviderGameSession = new PonnukiProviderGameSession(PonnukiPositionProvider.CreateSettings(provider));
             var record = _ponnukiProviderGameSession.StartAsync().GetAwaiter().GetResult();
             record.RootComment = $"PONNUKI RANDOM SEEDS\nProvider: {seeds.Provider}\nBlack Player: {_session.GetPonnukiPlayerSeedLabel(GoStone.Black)} / {seeds.Player1}\nWhite Player: {_session.GetPonnukiPlayerSeedLabel(GoStone.White)} / {seeds.Player2}";
             if (!_session.LoadGameRecordAsInitialPosition(record, out var warning))

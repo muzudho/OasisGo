@@ -18,7 +18,11 @@ Game Oasis のロビーから同梱の囲碁機能を利用できます。既存
     dotnet publish OasisGo.LocalMatch/OasisGo.LocalMatch.csproj -c Release -o artifacts/local-match
     dotnet artifacts/local-match/OasisGo.LocalMatch.dll --register-with-game-oasis
 
-`local-app.json` は実行ファイルと同じ配布フォルダーに置きます。ローカルリーグ対局、GTP プロトコル確認、SGF 保存場所報告にも対応しています。外部画面では中国ルールの盤サイズとコミを設定し、既存の対局ウィンドウおよび終局後の評価値レビューを利用します。大会ルール編集、SGF 入力と盤面編集、CGOS、ポン抜きの既存画面は引き続き互換ソース側で利用できます。
+`local-app.json` は実行ファイルと同じ配布フォルダーに置きます。ローカルリーグ対局、GTP プロトコル確認、SGF 保存場所報告にも対応しています。外部画面では共通の大会ルール編集、盤面編集（黒白の配置、消去、手番、取り消しとやり直し）、対局ウィンドウおよび終局後の評価値レビューを利用できます。対局ホストは中国ルールに対応しています。コンピューターと編集局面から対局する際は、エンジン側で初期局面を設定できたことを既存の初期局面設定処理で確認します。
+
+大会ルールの保存先は Game Oasis データフォルダー内の `OasisGo/tournament-rules.local.json` です。初回に旧 `application-settings.json` の大会ルール一覧を読み取り、外部アプリと旧ロビー画面で同じ一覧を使います。
+
+CGOS の同梱登録情報は `OasisGo.Connectors.Cgos.Application`、ポン抜きの App Provider 通信と状態管理は `KifuwarabeGo2026.Reference.MatchRunner.Go` が所有します。CGOS・ポン抜きの画面、SGF 入力、既存の囲碁レビューの接続部分は引き続き互換ソース側で利用できます。
 
 ## 公開仕様とテストデータ
 

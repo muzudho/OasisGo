@@ -7,7 +7,8 @@ internal sealed record GoConfigurationDocument(
     string Ruleset = "chinese-area",
     string StartingPlayer = "black",
     IReadOnlyList<GoSetupStoneDocument>? SetupStones = null,
-    long? MainTimeMilliseconds = null);
+    long? MainTimeMilliseconds = null,
+    int MoveLimit = 0);
 
 internal sealed record GoSetupStoneDocument(int X, int Y, string Color);
 
