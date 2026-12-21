@@ -20,7 +20,8 @@ internal static partial class PlayRoomHostRegistry
     }
 
     static partial void AddBundledLeagueServices(List<LeagueServiceRegistration> registrations) =>
-        registrations.Add(new(new("Go", "囲碁", "gtp", "黒", "白", 0, ProvidesEngineProtocolCheck: true), GoPlayRoomHostProcessStartInfoFactory.ResolveExecutable(),
+        registrations.Add(new(new("Go", "囲碁", "gtp", "黒", "白", 0, ProvidesEngineProtocolCheck: true),
+            GoPlayRoomHostProcessStartInfoFactory.TryResolveExecutable() ?? GoPlayRoomHostProcessStartInfoFactory.ExpectedAssemblyPath,
             ["gameoasis", "kifuwarabego2026.gui", "kifuwarabego2026.gameoasis.gui", "kifuwarabego2026.gameoasis.gui.windows"],
             ForwardLegacyCommand: true));
 }
@@ -28,8 +29,6 @@ internal static partial class PlayRoomHostRegistry
 /// <summary>同じGUI配布ディレクトリーにある囲碁Play Room Hostを解決します。</summary>
 internal static class GoPlayRoomHostProcessStartInfoFactory
 {
-    private const string HostName = "KifuwarabeGo2026.Reference.PlayRoomGui.Go.Windows";
-
     public static ProcessStartInfo CreateStdio(PlayRoomLaunchRequest request)
     {
         var start = Create(request);
@@ -42,33 +41,22 @@ internal static class GoPlayRoomHostProcessStartInfoFactory
         if (request.RoomTypeId != PlayRoomIds.Match || request.GameId is not (GameOasisOfficialNames.Go or GameOasisOfficialNames.Ponnuki))
             throw new InvalidOperationException($"No process Play Room Host is registered for {request.RoomTypeId}/{request.GameId}.");
 
-        return PlayRoomHostRegistry.CreateExecutableStartInfo(ResolveExecutable());
+        return PlayRoomHostRegistry.CreateExecutableStartInfo(ResolveExecutable(), usePackageDirectory: true);
     }
 
-    public static string ResolveExecutable()
+    public static string ResolveExecutable() => TryResolveExecutable() ??
+        throw new FileNotFoundException("The Go Play Room host entry point or its runtime files are missing.", ExpectedAssemblyPath);
+
+    internal static string ExpectedAssemblyPath => Path.Combine(AppContext.BaseDirectory, GoPlayRoomHostLocator.HostName + ".dll");
+
+    internal static string? TryResolveExecutable()
     {
-        var executablePath = Path.Combine(AppContext.BaseDirectory, HostName + ".exe");
-        if (File.Exists(executablePath)) return executablePath;
-
-        var assemblyPath = Path.Combine(AppContext.BaseDirectory, HostName + ".dll");
-        if (File.Exists(assemblyPath)) return assemblyPath;
-
-        var configurationDirectory = Directory.GetParent(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
-        var repositoryDirectory = configurationDirectory?.Parent?.Parent?.Parent;
-        if (configurationDirectory is not null && repositoryDirectory is not null)
-        {
-            var developmentAssemblyPath = Path.Combine(
-                repositoryDirectory.FullName,
-                "OasisGo",
-                HostName,
-                "bin",
-                configurationDirectory.Name,
-                "net8.0",
-                HostName + ".dll");
-            if (File.Exists(developmentAssemblyPath)) return developmentAssemblyPath;
-        }
-
-        return executablePath;
+#if DEBUG
+        const string configuration = "Debug";
+#else
+        const string configuration = "Release";
+#endif
+        return GoPlayRoomHostLocator.Find(AppContext.BaseDirectory, configuration);
     }
 
 }

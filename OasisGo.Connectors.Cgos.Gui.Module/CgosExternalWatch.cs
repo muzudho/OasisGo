@@ -4,12 +4,12 @@ using System.ComponentModel;
 using System.Diagnostics;
 using OasisGo.Connectors.Cgos.Application;
 using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.Watching;
+using KifuwarabeGo2026.Reference.MatchRunner.Go;
 
 /// <summary>Owns the viewer process and its private live projection, independently of lobby screens.</summary>
 internal sealed class CgosExternalWatch(Action<string, string> log) : IDisposable
 {
     public enum UpdateResult { Active, Closed, Failed, DetailsRequested }
-    private const string HostName = "KifuwarabeGo2026.Reference.PlayRoomGui.Go.Windows";
     private Process? _process;
     private string? _path;
     private CgosWatchSnapshot? _last;
@@ -102,21 +102,11 @@ internal sealed class CgosExternalWatch(Action<string, string> log) : IDisposabl
 
     private static string? ResolveHost()
     {
-        foreach (var name in new[] { HostName + ".exe", HostName + ".dll" })
-        {
-            var bundled = Path.Combine(AppContext.BaseDirectory, name);
-            if (File.Exists(bundled)) return bundled;
-        }
 #if DEBUG
         const string configuration = "Debug";
 #else
         const string configuration = "Release";
 #endif
-        for (var parent = new DirectoryInfo(AppContext.BaseDirectory); parent is not null; parent = parent.Parent)
-        {
-            var host = Path.Combine(parent.FullName, "OasisGo", HostName, "bin", configuration, "net8.0", HostName + ".dll");
-            if (File.Exists(host)) return host;
-        }
-        return null;
+        return GoPlayRoomHostLocator.Find(AppContext.BaseDirectory, configuration);
     }
 }

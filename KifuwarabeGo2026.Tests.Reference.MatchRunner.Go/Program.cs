@@ -57,13 +57,16 @@ internal static class Program
                 }
                 return 0;
             }
-            foreach (var scenario in new[] { "passes", "capture", "resign", "close", "stale", "wrong-role", "bad-id", "crash", "no-exit", "ai", "analysis", "review", "cancel" })
+            foreach (var scenario in new[] { "passes", "capture", "resign", "close", "stale", "wrong-role", "bad-id", "startup-crash", "crash", "no-exit", "ai", "analysis", "review", "cancel" })
             {
                 var launcher = new GoStdioMatchLauncher(_ => Child("--window", scenario));
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(scenario == "cancel" ? 3 : 30));
                 var result = await launcher.LaunchAsync(Request(scenario is "ai" or "analysis", scenario == "analysis"), cancellationToken: timeout.Token);
                 if (scenario == "cancel")
                     Check(result.Status == PlayRoomProcessCompletionStatus.Cancelled, "cancellation must close the session");
+                else if (scenario == "startup-crash")
+                    Check(result.Status == PlayRoomProcessCompletionStatus.StartFailed && result.Diagnostic?.Contains("fixture missing managed entry point") == true,
+                        "Host startup failure must preserve child stderr.");
                 else if (scenario is "bad-id" or "crash" or "no-exit")
                     Check(!result.IsNormalExit && result.Status != PlayRoomProcessCompletionStatus.Cancelled, scenario + " must fail");
                 else if (scenario == "close")
@@ -165,6 +168,11 @@ internal static class Program
     // Independent process speaking only the public protocol. Scripted inputs are confined to this test host.
     private static int Window(string scenario)
     {
+        if (scenario == "startup-crash")
+        {
+            Console.Error.WriteLine("fixture missing managed entry point");
+            return 9;
+        }
         const string session = "external-window";
         long revision = -1, eventId = 0;
         int actionIndex = 0;

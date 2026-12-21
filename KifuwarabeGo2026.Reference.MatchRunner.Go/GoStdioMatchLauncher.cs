@@ -200,7 +200,9 @@ public sealed class GoStdioMatchLauncher(Func<PlayRoomLaunchRequest, ProcessStar
         catch (Exception ex)
         {
             result = new(wasReady ? PlayRoomProcessCompletionStatus.ExitedAbnormally : PlayRoomProcessCompletionStatus.StartFailed,
-                request.RequestId, ErrorCode: "stdio-match-failed", Message: ex.Message, WasReady: wasReady);
+                request.RequestId, ErrorCode: "stdio-match-failed", Message: ex.Message, WasReady: wasReady,
+                Diagnostic: ex.Data[PollingMatchProcessSession.StartupDiagnosticKey] as string ??
+                    (ex is FileNotFoundException missing ? missing.FileName : null));
         }
         finally
         {

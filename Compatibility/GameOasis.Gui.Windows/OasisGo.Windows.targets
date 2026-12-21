@@ -9,6 +9,15 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+  <!-- The SDK copies an executable project reference's apphost even with ReferenceOutputAssembly=false.
+       Copy its managed entry point explicitly, so build output is independently launchable too. -->
+  <Target Name="CopyGoPlayRoomEntryPoint" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="$(OasisGoRoot)KifuwarabeGo2026.Reference.PlayRoomGui.Go.Windows/KifuwarabeGo2026.Reference.PlayRoomGui.Go.Windows.csproj"
+             Targets="GetTargetPath" Properties="Configuration=$(Configuration);TargetFramework=net8.0">
+      <Output TaskParameter="TargetOutputs" ItemName="GoPlayRoomEntryPoint" />
+    </MSBuild>
+    <Copy SourceFiles="@(GoPlayRoomEntryPoint)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+  </Target>
   <Target Name="PublishGoPlayRoom" AfterTargets="Publish">
     <PropertyGroup>
       <GoPlayRoomProject>$(OasisGoRoot)KifuwarabeGo2026.Reference.PlayRoomGui.Go.Windows\KifuwarabeGo2026.Reference.PlayRoomGui.Go.Windows.csproj</GoPlayRoomProject>
