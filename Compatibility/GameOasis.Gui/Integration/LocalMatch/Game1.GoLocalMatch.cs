@@ -110,6 +110,8 @@ public partial class Game1
         GuiOperationLog.App(
             "Local Match Play Room process completed",
             $"request={completion.RequestId}; ready={completion.WasReady}; status={completion.Status}; exitCode={completion.ExitCode}; code={completion.ErrorCode}; message={completion.Message}; diagnostic={completion.Diagnostic}");
+        var ponnuki = string.Equals(_ponnukiProcessRequestId, completion.RequestId, StringComparison.Ordinal);
+        if (ponnuki) _ponnukiProcessRequestId = null;
         if (completion.IsNormalExit && completion.Match is { Status: MatchCompletionStatus.Finished } match)
         {
             if (GoRecordPreferences.Current.IsSgfAutoSaveEnabled && completion.GameRecord is { MediaType: "application/x-go-sgf" } savedGame)
@@ -128,9 +130,10 @@ public partial class Game1
         }
         if (!completion.IsNormalExit)
         {
+            var playRoomName = ponnuki ? "Ponnuki" : "Local Match";
             var phaseMessage = completion.WasReady
-                ? "The Local Match Play Room ended unexpectedly after its window started. You can start it again from the Lobby."
-                : "The Local Match Play Room could not finish starting. You can correct the problem and start it again from the Lobby.";
+                ? $"The {playRoomName} Play Room ended unexpectedly after starting. You can start it again from the Lobby."
+                : $"The {playRoomName} Play Room could not finish starting. You can correct the problem and start it again from the Lobby.";
             var displayMessage = phaseMessage;
             if (!string.IsNullOrWhiteSpace(completion.Message))
                 displayMessage += $"\n\n{completion.Message}";
@@ -138,7 +141,7 @@ public partial class Game1
                 displayMessage += $"\n\nHOST DIAGNOSTIC\n{completion.Diagnostic}";
             ShowMessage(
                 displayMessage,
-                completion.WasReady ? "LOCAL MATCH ENDED" : "LOCAL MATCH START FAILED");
+                completion.WasReady ? $"{playRoomName.ToUpperInvariant()} ENDED" : $"{playRoomName.ToUpperInvariant()} START FAILED");
         }
     }
 

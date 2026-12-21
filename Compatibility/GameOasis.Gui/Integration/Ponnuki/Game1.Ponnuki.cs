@@ -83,11 +83,35 @@ public partial class Game1
     private int _appProviderSettingsEvaluationGeneration;
     private int _appProviderSettingsEvaluationTaskGeneration;
     private string _appProviderSettingsEvaluationPath = "";
+    private string? _ponnukiProcessRequestId;
 
 
-    private void StartPonnukiApp() => HandlePlayRoomLaunchResult(
-        _playRoomInstaller.Launch(PlayRoomLaunchRequestFactory.CreatePonnukiMatch(_session)),
-        "PONNUKI APP");
+    private void StartPonnukiApp()
+    {
+        if (_localMatchProcessLaunch is null)
+        {
+            HandlePlayRoomLaunchResult(_playRoomInstaller.Launch(PlayRoomLaunchRequestFactory.CreatePonnukiMatch(_session)), "PONNUKI APP");
+            return;
+        }
+        if (_localMatchProcessLaunch.IsRunning) return;
+        try
+        {
+            _session.ClearLocalAppsError();
+            var seeds = _session.ApplyPonnukiRandomSeedsAtStart();
+            SaveGoParticipationProfiles(_session.GtpEngineProfiles);
+            var request = PlayRoomLaunchRequestFactory.CreatePonnukiMatch(_session, seeds);
+            var result = _localMatchProcessLaunch.Start(request);
+            if (result.IsAccepted) _ponnukiProcessRequestId = request.RequestId;
+            UpdateLocalMatchLaunchState();
+            HandlePlayRoomLaunchResult(result, "PONNUKI APP");
+        }
+        catch (Exception error)
+        {
+            _session.SetLocalAppsError(error.Message);
+            ApplicationErrorLog.Write("PONNUKI APP", "Could not launch the Ponnuki play room.", error);
+            ShowMessage(error.Message, "PONNUKI APP");
+        }
+    }
 
     private PlayRoomLaunchResult LaunchPonnukiInProcess(PlayRoomLaunchRequest request)
     {

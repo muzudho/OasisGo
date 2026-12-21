@@ -36,7 +36,8 @@ public sealed class LocalMatchIntermissionPage
         renderer.DrawResultRow(
             new Rectangle(1164, 296, 628, 48),
             "STATUS",
-            string.IsNullOrWhiteSpace(session.LocalAppsErrorMessage) ? "INTERMISSION" : "PROVIDER ERROR",
+            session.IsLocalMatchStarting ? "STARTING" : session.IsLocalMatchProcessRunning ? "PLAYING" :
+                string.IsNullOrWhiteSpace(session.LocalAppsErrorMessage) ? "INTERMISSION" : "PROVIDER ERROR",
             new Color(58, 48, 38),
             string.IsNullOrWhiteSpace(session.LocalAppsErrorMessage) ? new Color(255, 210, 128) : new Color(255, 145, 151));
 
@@ -59,7 +60,8 @@ public sealed class LocalMatchIntermissionPage
         RandomSeedRowComponent.Ponnuki.Draw(drawingContext, mousePoint, CreateRandomSeedModel(session));
 
         renderer.DrawVerticalResultSection(new Rectangle(1144, 916, 668, 76), "ACTION", new Color(91, 82, 105));
-        screen.StartPlayingButton.Label = session.CanStartPlaying ? "START" : "ENGINE REQUIRED";
+        screen.StartPlayingButton.Label = session.IsLocalMatchStarting ? "STARTING" : session.IsLocalMatchProcessRunning ? "PLAYING" :
+            session.CanStartPlaying ? "START" : "ENGINE REQUIRED";
         screen.StartPlayingButton.LabelScale = session.CanStartPlaying ? 0.48f : 0.28f;
         screen.StartPlayingButton.IsEnabled = session.CanStartPlaying;
         screen.StartPlayingButton.Draw(mousePoint, drawingContext);

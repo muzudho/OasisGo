@@ -8,6 +8,7 @@ using KifuwarabeGo2026.GameOasis.Contracts.PlayRoom;
 using KifuwarabeGo2026.PlayRoom.Launching;
 using KifuwarabeGo2026.PlayRoomGui.JsonLines;
 using KifuwarabeGo2026.Reference.MatchRunner.Go;
+using KifuwarabeGo2026.Reference.PlayRoomGui.Go;
 using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Casual.Ponnuki;
 using KifuwarabeGo2026.FormalAdapter.Gtp.Client;
 
@@ -285,12 +286,24 @@ internal static class Program
         Check(options.Single().Id == "BoardSize", "Independent Ponnuki provider option metadata");
         var evaluated = await PonnukiProviderProtocol.EvaluateGameSettingsAsync(settings, new Dictionary<string, string> { ["InitialMoveCount"] = "30" });
         Check(evaluated.Options is null && evaluated.Values["InitialMoveCount"] == "20", "Legacy provider fallback preserves valid options");
-        await using var provider = new PonnukiProviderGameSession(settings);
+        var ponnukiId = GameOasisOfficialNames.Ponnuki;
+        var request = new PlayRoomLaunchRequest(1, "ponnuki-fixture", PlayRoomIds.Match, ponnukiId, new(ponnukiId),
+            new("application/json", ponnukiId + ".configuration.v1", "{}"), null,
+            [new("black", "b", "Black", "human", "", null), new("white", "w", "White", "human", "", null),
+                new("provider", "p", "provider", "provider", "fixture", null,
+                    new("application/json", PlayerConnectionSchemas.GtpProcessV1, JsonSerializer.Serialize(new
+                    { executablePath = "dotnet", workingDirectory = AppContext.BaseDirectory, arguments = "\"" + Assembly.GetExecutingAssembly().Location + "\" --gtp --ponnuki-provider", enableGtpLog = false })))]);
+        Check(PonnukiMatchLaunchPlan.TryCreate(request, out var launch, out _) && launch is not null, "Independent Ponnuki launch accepts provider and two players");
+        await using var provider = launch!.CreateProvider();
         var position = await provider.StartAsync();
         Check(position.SetupStones.Count == 2 && provider.Seed == 42, "Ponnuki provider initial position and seed");
+        var board = new GoLocalMatchSession(launch.ApplyPosition(position));
+        Check(board.CaptureViewState().GetStone(0, 8) == KifuwarabeGo2026.Reference.PlayDomain.Go.GoStone.Black && board.TryPlay(new(2, 2)), "Independent Ponnuki board accepts provider setup and a legal move");
         position.Moves.Add(new(KifuwarabeGo2026.Reference.PlayDomain.Go.GoStone.Black, new(2, 2)));
         var move = await provider.ObserveMovesAsync(position);
         Check(move is { Accepted: true, GameOver: true, Winner: "black" }, "Ponnuki provider accepts a move and reports the result");
+        board.CompleteFromAppProvider(move!.WinnerStone, move.Reason);
+        Check(board.CaptureViewState().Winner == KifuwarabeGo2026.Reference.PlayDomain.Go.GoStone.Black && board.IsGameOver, "Provider result ends the independent match");
         Check(ReferenceEquals(move, await provider.ObserveMovesAsync(position)), "Ponnuki does not notify a completed provider twice");
         Console.WriteLine("PASS independent Ponnuki provider lifecycle");
     }

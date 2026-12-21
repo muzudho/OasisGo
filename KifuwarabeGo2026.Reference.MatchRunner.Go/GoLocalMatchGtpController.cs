@@ -25,12 +25,16 @@ public sealed class GoLocalMatchGtpController : IAsyncDisposable
     private readonly Dictionary<GoStone, IReadOnlyDictionary<string, string>> _recordOptions = [];
     public IReadOnlyDictionary<string, string>? RecordOptions(GoStone stone) => _recordOptions.GetValueOrDefault(stone);
     private readonly bool _collectAnalysis;
+    private readonly string _appId;
+    private readonly TimeSpan _commandTimeout;
     private readonly HashSet<GoStone> _analysisEngines = [];
 
-    public GoLocalMatchGtpController(GoPlayRoomLaunchPlan plan, bool collectAnalysis = false)
+    public GoLocalMatchGtpController(GoPlayRoomLaunchPlan plan, bool collectAnalysis = false, string appId = "play", TimeSpan? commandTimeout = null)
     {
         _plan = plan;
         _collectAnalysis = collectAnalysis;
+        _appId = appId;
+        _commandTimeout = commandTimeout ?? TimeSpan.FromSeconds(10);
     }
 
     public bool HasEngine(GoStone stone) => _engines.ContainsKey(stone);
@@ -49,8 +53,8 @@ public sealed class GoLocalMatchGtpController : IAsyncDisposable
                 connection.EnableGtpLog,
                 stone == GoStone.Black ? "[black-play-room]" : "[white-play-room]",
                 ReadOptions(connection),
-                "play",
-                "player"), TimeSpan.FromSeconds(10));
+                _appId,
+                "player"), _commandTimeout);
             _engines.Add(stone.Value, engine);
             await engine.StartAsync(cancellationToken);
             if (_collectAnalysis)
@@ -151,7 +155,7 @@ public sealed class GoLocalMatchGtpController : IAsyncDisposable
                 await pair.Value.SendCommandExpectSuccessAsync(command, cancellationToken);
     }
 
-    private static IReadOnlyDictionary<string, string> ReadOptions(GoPlayerConnectionPlan connection)
+    internal static IReadOnlyDictionary<string, string> ReadOptions(GoPlayerConnectionPlan connection)
     {
         if (connection.EngineOptions is null) return new Dictionary<string, string>();
         using var document = JsonDocument.Parse(connection.EngineOptions.Content);

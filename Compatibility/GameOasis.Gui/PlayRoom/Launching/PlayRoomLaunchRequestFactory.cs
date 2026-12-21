@@ -47,13 +47,23 @@ public static class PlayRoomLaunchRequestFactory
             []);
     }
 
-    public static PlayRoomLaunchRequest CreatePonnukiMatch(GoAppSession session)
+    public static PlayRoomLaunchRequest CreatePonnukiMatch(GoAppSession session, PonnukiRandomSeedSnapshot? seeds = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         var participants = new List<PlayRoomParticipant>(CreatePlayers(session));
+        if (seeds is not null)
+        {
+            for (var index = 0; index < participants.Count; index++)
+            {
+                var player = participants[index];
+                if (player.Kind != "computer" || player.EngineOptions is not { } options) continue;
+                var stone = player.RoleId == "black" ? GoStone.Black : GoStone.White;
+                participants[index] = player with { EngineOptions = options with { Content = JsonSerializer.Serialize(session.GetLocalMatchEngineGuiOptions(stone), JsonOptions) } };
+            }
+        }
         if (session.HasSelectedAppProviderEngine)
         {
-            var provider = session.SelectedAppProviderEngine;
+            var provider = seeds is { } selected ? session.GetPonnukiProviderProfileForStart(selected.Provider) : session.SelectedAppProviderEngine;
             participants.Add(CreateParticipant("provider", provider.Id, provider.DisplayName, "provider", provider));
         }
 

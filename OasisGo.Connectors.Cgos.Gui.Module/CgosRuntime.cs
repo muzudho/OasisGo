@@ -21,12 +21,15 @@ internal sealed partial class CgosRuntime : ICgosRuntime
     private int? _submittedGameId;
     private int _submittedMoveCount = -1;
     private bool _hasStarted;
+    private readonly CgosExternalWatch _watch;
+    private bool _externalWatchUnavailable;
 
     public CgosRuntime(CgosGuiHost gui, ConnectorGuiContext context, ICgosMatchNotification notification)
     {
         _gui = gui;
         _host = gui.Connections;
         _context = context;
+        _watch = new(context.Log);
         _notification = notification;
         _primary = CreateConnection("cgos-primary", GoStone.Black, "BlackPlayer", "CGOS", Game);
         _practice = CreateConnection("cgos-practice", GoStone.White, "PracticePlayer", "CGOS 練習", PracticeGame);
@@ -45,7 +48,8 @@ internal sealed partial class CgosRuntime : ICgosRuntime
     {
         var connection = _connections.FirstOrDefault(candidate => candidate.Id == id);
         if (connection is null) return false;
-        _gui.ShowView(watch && connection == _primary ? CgosView.Watch : CgosView.Connection);
+        if (watch && connection == _primary) OpenWatch();
+        else _gui.ShowView(CgosView.Connection);
         return true;
     }
 
@@ -92,6 +96,7 @@ internal sealed partial class CgosRuntime : ICgosRuntime
             if (player is { } stone)
             {
                 var request = _host.PlayerStart(stone);
+                connection.IsHuman = request.Human;
                 status = connection.Process.Start(profile,
                     stone == GoStone.Black ? request.Engine : null, stone == GoStone.White ? request.Engine : null,
                     request.LoginName, request.Password, request.Human);
@@ -202,7 +207,7 @@ internal sealed partial class CgosRuntime : ICgosRuntime
     public void Update()
     {
         var view = _host.ViewState();
-        if (!_hasStarted && !view.Foreground && !HasActiveConnection) return;
+        if (!_hasStarted && !view.Foreground && !HasActiveConnection && !_watch.IsOpen) return;
         _host.PollWifi();
         foreach (var connection in _connections)
         {
@@ -240,16 +245,39 @@ internal sealed partial class CgosRuntime : ICgosRuntime
         if (Game.IsStarted && Game.GameId != oldGame)
         {
             _host.OnGameEvent(CgosGameEvent.Started);
-            if (view.Foreground) BeginNotification(view);
+            if (_watch.IsOpen) _host.PlayMatchChime();
+            else if (view.Foreground) BeginNotification(view);
         }
         if (!wasFinished && Game.IsFinished)
         {
             _host.OnGameEvent(CgosGameEvent.Finished);
-            if (view.Foreground && _mode == NotificationMode.None) _gui.ShowView(CgosView.ResultReview);
+            if (!_watch.IsOpen && view.Foreground && _mode == NotificationMode.None) OpenWatch();
         }
         if (!practiceWasFinished && PracticeGame.IsFinished) _host.OnGameEvent(CgosGameEvent.PracticeFinished);
+        var watchResult = _watch.Update(Game);
+        if (watchResult == CgosExternalWatch.UpdateResult.Failed)
+        {
+            _externalWatchUnavailable = true;
+            if (view.Foreground) OpenWatch();
+            else RestoreNotificationAfterLeavingView();
+        }
+        else if (watchResult == CgosExternalWatch.UpdateResult.Closed) RestoreNotificationAfterLeavingView();
+        else if (watchResult == CgosExternalWatch.UpdateResult.DetailsRequested)
+            _gui.ShowView(Game.IsFinished ? CgosView.ResultReview : CgosView.Watch);
         if (view.Foreground) UpdateNotification(_host.ViewState());
     }
+
+    private void OpenWatch()
+    {
+        if (!_externalWatchUnavailable && Game.IsStarted && (!_primary.IsHuman || Game.IsFinished) && _watch.TryOpen(Game))
+        {
+            _gui.ShowView(CgosView.Connection);
+            return;
+        }
+        _gui.ShowView(Game.IsFinished ? CgosView.ResultReview : CgosView.Watch);
+    }
+
+    public void DisposeWatch() => _watch.Dispose();
 
     private void PublishPractice()
     {
@@ -298,6 +326,7 @@ internal sealed partial class CgosRuntime : ICgosRuntime
         public ConnectorConnectionInfo? LifecycleInfo { get; set; }
         public bool CancelResumeRequested { get; set; }
         public bool DrainSent { get; set; }
+        public bool IsHuman { get; set; }
         public bool Busy => LifecycleStart is not null || StopTask is { IsCompleted: false } || Process.IsRunning;
     }
 }

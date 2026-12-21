@@ -80,6 +80,7 @@ internal sealed partial class CgosRuntime
         var profile = _host.Profile();
         var player = connection.Player;
         var request = player is { } stone ? _host.PlayerStart(stone) : null;
+        connection.IsHuman = request?.Human == true;
         var entry = player is { } entryStone ? _host.EntryName(entryStone) ?? "エントリー未指定" : "管理接続";
         connection.ResumeSelection = target.Selection;
         connection.LifecycleInfo = new(connection.Label, "囲碁", $"{profile.DisplayName} ({profile.Host}:{profile.Port})", entry);

@@ -11,9 +11,13 @@ using KifuwarabeGo2026.Reference.MatchRunner.Go;
 
 internal static partial class PlayRoomHostRegistry
 {
-    static partial void AddBundledPlayRooms(List<PlayRoomProcessRegistration> registrations) =>
+    static partial void AddBundledPlayRooms(List<PlayRoomProcessRegistration> registrations)
+    {
         registrations.Add(new(GameOasisOfficialNames.Go, PlayRoomIds.Match,
             new GoStdioMatchLauncher(GoPlayRoomHostProcessStartInfoFactory.CreateStdio)));
+        registrations.Add(new(GameOasisOfficialNames.Ponnuki, PlayRoomIds.Match,
+            new ProcessPlayRoomLauncher(GoPlayRoomHostProcessStartInfoFactory.Create, readyTimeout: TimeSpan.FromSeconds(90))));
+    }
 
     static partial void AddBundledLeagueServices(List<LeagueServiceRegistration> registrations) =>
         registrations.Add(new(new("Go", "囲碁", "gtp", "黒", "白", 0, ProvidesEngineProtocolCheck: true), GoPlayRoomHostProcessStartInfoFactory.ResolveExecutable(),
@@ -35,7 +39,7 @@ internal static class GoPlayRoomHostProcessStartInfoFactory
 
     public static ProcessStartInfo Create(PlayRoomLaunchRequest request)
     {
-        if (request.RoomTypeId != PlayRoomIds.Match || request.GameId != GameOasisOfficialNames.Go)
+        if (request.RoomTypeId != PlayRoomIds.Match || request.GameId is not (GameOasisOfficialNames.Go or GameOasisOfficialNames.Ponnuki))
             throw new InvalidOperationException($"No process Play Room Host is registered for {request.RoomTypeId}/{request.GameId}.");
 
         return PlayRoomHostRegistry.CreateExecutableStartInfo(ResolveExecutable());

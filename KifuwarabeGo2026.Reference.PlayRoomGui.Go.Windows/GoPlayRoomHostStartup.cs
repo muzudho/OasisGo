@@ -3,6 +3,8 @@ namespace KifuwarabeGo2026.Reference.PlayRoomGui.Go.Windows;
 using System.Text.Json;
 using KifuwarabeGo2026.GameOasis.Contracts.PlayRoom;
 using KifuwarabeGo2026.Reference.PlayRoomGui.Go;
+using KifuwarabeGo2026.GameOasis.Contracts.Common;
+using KifuwarabeGo2026.Reference.MatchRunner.Go;
 
 public static class GoPlayRoomHostExitCodes
 {
@@ -19,7 +21,8 @@ public sealed record GoPlayRoomHostStartupResult(
     string Code,
     string Message,
     GoPlayRoomLaunchPlan? Plan,
-    GoStdioSession? ReviewSession = null);
+    GoStdioSession? ReviewSession = null,
+    PonnukiMatchLaunchPlan? Ponnuki = null);
 
 /// <summary>保存済み起動要求を囲碁Play Room専用Hostの開始Planへ変換します。</summary>
 public static class GoPlayRoomHostStartup
@@ -58,6 +61,13 @@ public static class GoPlayRoomHostStartup
                 GoPlayRoomHostExitCodes.RequestRejected,
                 "unsupported-host-room-type",
                 "The Go Play Room Windows Host accepts Local Match and SGF Review requests.");
+
+        if (request.GameId == GameOasisOfficialNames.Ponnuki)
+        {
+            if (!PonnukiMatchLaunchPlan.TryCreate(request, out var ponnuki, out var error) || ponnuki is null)
+                return Fail(GoPlayRoomHostExitCodes.RequestRejected, "invalid-ponnuki-request", error);
+            return new(true, GoPlayRoomHostExitCodes.Success, "ready", "Ponnuki launch request accepted.", ponnuki.Players, Ponnuki: ponnuki);
+        }
 
         if (!GoPlayRoomLaunchInterpreter.TryCreate(request, out var plan, out var errorCode, out var message) || plan is null)
             return Fail(GoPlayRoomHostExitCodes.RequestRejected, errorCode, message);

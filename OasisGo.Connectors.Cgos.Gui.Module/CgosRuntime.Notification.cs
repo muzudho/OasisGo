@@ -84,7 +84,7 @@ internal sealed partial class CgosRuntime
         _context.Log(Game.IsFinished ? "Opened notified CGOS result" : "Opened notified CGOS match",
             $"gameId={Game.GameId} reason={reason}");
         DismissNotification();
-        _gui.ShowView(Game.IsFinished ? CgosView.ResultReview : CgosView.Watch);
+        OpenWatch();
     }
 
     private void DeferNotification(string reason)

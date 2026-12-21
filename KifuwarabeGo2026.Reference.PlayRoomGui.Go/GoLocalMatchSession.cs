@@ -31,6 +31,7 @@ public sealed class GoLocalMatchSession
     public int ConsecutivePasses { get; private set; }
     public bool IsGameOver { get; private set; }
     public string GameOverReason { get; private set; } = "";
+    public GoStone? Winner { get; private set; }
 
     public bool IsComputerTurn => Plan.PlayerConnections.Any(connection =>
         RoleStone(connection.RoleId) == CurrentTurn);
@@ -81,6 +82,13 @@ public sealed class GoLocalMatchSession
         return true;
     }
 
+    public void CompleteFromAppProvider(GoStone? winner, string reason)
+    {
+        IsGameOver = true;
+        Winner = winner;
+        GameOverReason = reason;
+    }
+
     public GoPlayRoomViewState CaptureViewState() => GoPlayRoomViewState.Capture(
         IsGameOver ? GoPlayRoomActivity.GameOver : GoPlayRoomActivity.Playing,
         _board.Size,
@@ -90,7 +98,7 @@ public sealed class GoLocalMatchSession
         BlackCaptures,
         WhiteCaptures,
         KoPoint,
-        winner: null,
+        Winner,
         GameOverReason,
         PlayedMoveCount,
         PlayedMoveCount,

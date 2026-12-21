@@ -26,7 +26,9 @@ Game Oasis のロビーから同梱の囲碁機能を利用できます。既存
 
 CGOS の接続先は `OasisGo/cgos-connections.local.json`、囲碁の棋譜保存フォルダーと自動保存設定は `OasisGo/record-preferences.local.json` に保存します。いずれも初回のみ旧共有設定から引き継ぎます。接続先の ID、接続先の Wi-Fi 設定、および既存棋譜の保存先はそのまま利用できます。
 
-CGOS の同梱登録情報・接続先設定・棋譜保存の判断は `OasisGo.Connectors.Cgos.Application` が所有します。ポン抜きの App Provider 通信、設定の取得と評価、着手通知の進行、および囲碁の棋譜保存処理は `KifuwarabeGo2026.Reference.MatchRunner.Go` が所有します。CGOS・ポン抜きの画面、SGF 入力、既存の囲碁レビューの接続部分は引き続き互換ソース側で利用できます。
+CGOS の同梱登録情報・接続先設定・棋譜保存の判断は `OasisGo.Connectors.Cgos.Application` が所有します。観戦を開くとコネクターが `CgosWatchSnapshot` を独立した囲碁ウィンドウへ渡し、対局中の着手・評価値・持ち時間・終局結果を更新します。Close は観戦ウィンドウだけを閉じます。人間が着手する CGOS 対局は従来の入力画面を利用し、外部観戦ホストが利用できない場合にも従来画面へ戻ります。
+
+ポン抜きの App Provider 通信、設定の取得と評価、着手通知の進行、および囲碁の棋譜保存処理は `KifuwarabeGo2026.Reference.MatchRunner.Go` が所有します。Game Oasis のポン抜き設定から対局を開始すると、独立した囲碁ホストがプロバイダーの初期局面を読み、黒白の対局者・着手通知・終局判定を管理します。プロバイダーと対局者の選択画面は互換ソース側で利用できます。
 
 ## 公開仕様とテストデータ
 

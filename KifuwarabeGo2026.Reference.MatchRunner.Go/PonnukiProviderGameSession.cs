@@ -18,7 +18,7 @@ public sealed class PonnukiProviderGameSession : IAsyncDisposable
 
     public PonnukiProviderGameSession(GtpEngineSettings settings)
     {
-        _client = new GtpEngineClient(settings, TimeSpan.FromSeconds(10));
+        _client = new GtpEngineClient(settings, TimeSpan.FromSeconds(75));
     }
 
     public int Seed { get; private set; }

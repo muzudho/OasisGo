@@ -52,7 +52,11 @@ public sealed class CgosGuiModule : IConnectorGuiModule, IConnectorBackgroundUpd
     public void BeginResume(ApplicationResumeTarget target) => _runtime.BeginResume(target);
     public ApplicationLifecycleProgress ResumeProgress(string id) => _runtime.ResumeProgress(id);
     public void CancelResume(string id) => _runtime.CancelResume(id);
-    public void Dispose() => _runtime?.DismissNotification();
+    public void Dispose()
+    {
+        _runtime?.DismissNotification();
+        _runtime?.DisposeWatch();
+    }
     public void Hide() { }
     public void Click(Point virtualPoint) { }
     public void Draw(Point physicalMouse) => _host.Draw(this, physicalMouse);
