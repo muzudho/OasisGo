@@ -75,6 +75,27 @@ using KifuwarabeGo2026.Reference.PlayRoomGui.Go;
 
 public partial class Game1
 {
+    private void CompleteBundledPlayRoomOperations()
+    {
+        CompleteGtpEngineSelectionLoading();
+        CompleteCgosEngineProtocolCheck();
+        CompleteRestoredAppProviderCheck();
+        CompleteAppProviderSettingsEvaluation();
+    }
+
+    private void SynchronizeBundledPlayRoomKeyboard(KeyboardState keyboard)
+    {
+        _previousGtpEngineIntegerKeyboard = keyboard;
+        _previousGtpEngineKeyboard = keyboard;
+        _previousHumanPlayerNameKeyboard = keyboard;
+        _previousLocalMatchHandleKeyboard = keyboard;
+        _previousCgosConnectionKeyboard = keyboard;
+        _previousCgosCredentialKeyboard = keyboard;
+        _previousPlayerEditKeyboard = keyboard;
+        _previousClientIdentityProfileEditKeyboard = keyboard;
+        _tournamentRulesSetting.SynchronizeKeyboardState(keyboard);
+    }
+
     private bool TryHandleBundledHomeAction(LobbyHomeAction action)
     {
         switch (action)

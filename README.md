@@ -20,6 +20,8 @@ Game Oasis のロビーから同梱の囲碁機能を利用できます。既存
 
 `local-app.json` は実行ファイルと同じ配布フォルダーに置きます。ローカルリーグ対局、GTP プロトコル確認、SGF 保存場所報告にも対応しています。外部画面では共通の大会ルール編集、盤面編集（黒白の配置、消去、手番、取り消しとやり直し）、対局ウィンドウおよび終局後の評価値レビューを利用できます。対局ホストは中国ルールに対応しています。コンピューターと編集局面から対局する際は、エンジン側で初期局面を設定できたことを既存の初期局面設定処理で確認します。
 
+外部ローカル対局設定の `KIFU REVIEW` または `OasisGo.LocalMatch --review <sgf-file>` から、既存 SGF を独立した盤面・評価値ビューで開けます。左右・上下・PageUp・PageDown・Home・End キーで移動し、Close で設定画面へ戻れます。保存済みのレビュー起動要求も外部 Windows ホストで受け付けます。盤面再生は旧ロビーと共通の `GoRecordReplay` が担当します。コメント編集や変化図編集は従来の互換レビュー画面で利用できます。
+
 大会ルールの保存先は Game Oasis データフォルダー内の `OasisGo/tournament-rules.local.json` です。初回に旧 `application-settings.json` の大会ルール一覧を読み取り、外部アプリと旧ロビー画面で同じ一覧を使います。
 
 CGOS の接続先は `OasisGo/cgos-connections.local.json`、囲碁の棋譜保存フォルダーと自動保存設定は `OasisGo/record-preferences.local.json` に保存します。いずれも初回のみ旧共有設定から引き継ぎます。接続先の ID、接続先の Wi-Fi 設定、および既存棋譜の保存先はそのまま利用できます。

@@ -37,6 +37,14 @@ if (args.Length == 3 && args[2] == "--contract-smoke-fail-after-ready")
 }
 if (args.Length == 3 && args[2] == "--contract-smoke")
     return GoPlayRoomHostExitCodes.Success;
-using var game = new GoInitialBoardGame(result.Plan);
-game.Run();
+if (result.ReviewSession is { } review)
+{
+    using var reviewer = new GoStdioGame(review, () => { });
+    reviewer.Run();
+}
+else
+{
+    using var game = new GoInitialBoardGame(result.Plan);
+    game.Run();
+}
 return GoPlayRoomHostExitCodes.Success;

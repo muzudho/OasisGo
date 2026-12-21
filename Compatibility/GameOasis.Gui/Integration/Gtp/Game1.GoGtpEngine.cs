@@ -75,6 +75,10 @@ using KifuwarabeGo2026.Reference.PlayRoomGui.Go;
 
 public partial class Game1
 {
+    private string _gtpEngineIntegerInputMessage = "";
+    private string _gtpEngineStringInputMessage = "";
+    private TextCompositionState _gtpEngineStringComposition = TextCompositionState.Empty;
+
 
     private void OpenGtpLog()
     {

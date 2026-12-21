@@ -20,6 +20,12 @@ try
 {
     if (args is ["--stdio"] || args is ["--stdio-contract-smoke"])
         return GoStdioHost.Run(args[0] == "--stdio-contract-smoke");
+    if (args is ["--review", var sgfPath])
+    {
+        using var reviewer = new GoStdioGame(GoStdioSession.CreateReview(GoRecordArchive.Read(sgfPath)), () => { });
+        reviewer.Run();
+        return 0;
+    }
     if (args is [EngineProtocolServiceRequest.Command, var protocolRequest])
         return LocalApplicationEngineProtocolService.RunAsync(protocolRequest, GoEngineProtocol.Id, GoEngineProtocol.CheckAsync).GetAwaiter().GetResult();
     if (args is [LeagueGameRequest.Command, var leagueRequest])
@@ -52,11 +58,19 @@ try
     string? message = null;
     while (true)
     {
+        GoStdioSession? review;
         using (var setup = new GoMatchSetupGame(request, settings, message, tournamentFile))
         {
             setup.Run();
-            if (setup.Accepted is null) return 0;
-            settings = setup.Accepted;
+            review = setup.ReviewSession;
+            if (review is null && setup.Accepted is null) return 0;
+            settings = setup.Settings;
+        }
+        if (review is not null)
+        {
+            using var reviewer = new GoStdioGame(review, () => { });
+            reviewer.Run();
+            continue;
         }
 
         var launcher = new GoStdioMatchLauncher(_ =>

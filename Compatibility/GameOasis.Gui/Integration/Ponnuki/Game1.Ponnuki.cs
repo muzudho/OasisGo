@@ -75,6 +75,15 @@ using KifuwarabeGo2026.Reference.PlayRoomGui.Go;
 
 public partial class Game1
 {
+    private int _appProviderTabIndex;
+    private Task<(bool IsSupported, string Message)>? _restoredAppProviderCheckTask;
+    private string _restoredAppProviderCheckPath = "";
+    private string _restoredAppProviderCheckId = "";
+    private string? _restoredAppProviderCheckFingerprint;
+    private int _appProviderSettingsEvaluationGeneration;
+    private int _appProviderSettingsEvaluationTaskGeneration;
+    private string _appProviderSettingsEvaluationPath = "";
+
 
     private void StartPonnukiApp() => HandlePlayRoomLaunchResult(
         _playRoomInstaller.Launch(PlayRoomLaunchRequestFactory.CreatePonnukiMatch(_session)),

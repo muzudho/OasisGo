@@ -37,6 +37,10 @@ public sealed partial class GoAppSession
     public TimeSpan? ReviewWhiteUsedTime { get; private set; }
     public TimeSpan? ReviewTimeLimit => _reviewGameRecord?.TimeLimit is { } limit && limit > TimeSpan.Zero ? limit : null;
 
+    /// <summary>Saving a review must use the complete record, irrespective of the displayed move.</summary>
+    public GoGameRecord CreateGameRecordForExport() =>
+        (CurrentMode.Kind == GoAppModeKind.Reviewing ? _reviewGameRecord ?? CurrentGameRecord : CurrentGameRecord).Clone();
+
     public bool MoveReview(int step, out string warning)
     {
         warning = "";

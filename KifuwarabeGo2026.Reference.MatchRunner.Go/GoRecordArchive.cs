@@ -8,17 +8,25 @@ using System.Text;
 /// <summary>Persists Go records through the configured storage policy independently of the lobby.</summary>
 public static class GoRecordArchive
 {
+    public static GoGameRecord Read(string path) => SgfGameRecordConverter.FromSgf(File.ReadAllText(path, Encoding.UTF8));
+
     public static IEnumerable<string> Folders(string roomId, string playRoomDirectory) =>
         GameRecordStorage.Read(roomId, "Go").Candidates(playRoomDirectory);
 
     public static string? TrySave(string roomId, string playRoomDirectory, string fileName, GoGameRecord record,
         Action<string, Exception>? onFailure = null) =>
-        TrySave(roomId, playRoomDirectory, fileName, directory =>
-        {
-            var saved = record.Clone();
-            saved.GameComment = RecordEngineOptions.WithDefinitions(record.GameComment, directory);
-            return SgfGameRecordConverter.ToSgf(saved);
-        }, overwrite: true, Encoding.UTF8, onFailure);
+        TrySave(roomId, playRoomDirectory, fileName, directory => Serialize(record, directory),
+            overwrite: true, Encoding.UTF8, onFailure);
+
+    public static void Write(string path, GoGameRecord record) =>
+        WriteAtomic(path, Serialize(record, Path.GetDirectoryName(Path.GetFullPath(path))!));
+
+    private static string Serialize(GoGameRecord record, string directory)
+    {
+        var saved = record.Clone();
+        saved.GameComment = RecordEngineOptions.WithDefinitions(record.GameComment, directory);
+        return SgfGameRecordConverter.ToSgf(saved);
+    }
 
     public static string? TrySave(string roomId, string playRoomDirectory, string fileName, string sgf,
         Action<string, Exception>? onFailure = null) =>

@@ -75,6 +75,45 @@ using KifuwarabeGo2026.Reference.PlayRoomGui.Go;
 
 public partial class Game1
 {
+    private void DrawGoBoardLensBanner()
+    {
+        if (_presentationServices is null) return;
+        var boardLensBannerAge = _inputClockSeconds - _boardLensBannerStartedAt;
+        if (boardLensBannerAge >= 0d && _session.IsRenParseDisplayEnabled)
+        {
+            var opacity = Math.Clamp(boardLensBannerAge / 0.12d, 0d, 1d);
+            var compactProgress = Math.Clamp(
+                (boardLensBannerAge - BoardLensBannerCompactStartSeconds) /
+                BoardLensBannerCompactDurationSeconds,
+                0d,
+                1d);
+            BoardLensBanner.Draw(_presentationServices.Stationery,
+                _session.BoardLensDisplayName,
+                _session.BoardLensAlias,
+                _session.BoardLensGuide,
+                (float)opacity,
+                (float)compactProgress);
+        }
+        else if (boardLensBannerAge >= 0d && boardLensBannerAge < BoardLensBannerDurationSeconds)
+        {
+            var opacity = Math.Clamp(
+                (BoardLensBannerDurationSeconds - boardLensBannerAge) / 0.35d,
+                0d,
+                1d);
+            BoardLensBanner.Draw(_presentationServices.Stationery,
+                _session.BoardLensDisplayName,
+                _session.BoardLensAlias,
+                _session.BoardLensGuide,
+                (float)opacity,
+                0f);
+        }
+    }
+
+    private double _boardLensBannerStartedAt = double.NegativeInfinity;
+    private const double BoardLensBannerDurationSeconds = 2.2d;
+    private const double BoardLensBannerCompactStartSeconds = 1.35d;
+    private const double BoardLensBannerCompactDurationSeconds = 0.55d;
+
 
     private bool IsNewBoardLensExitKeyPress(KeyboardState keyboard) =>
         IsNewGlobalKeyPress(keyboard, Keys.D1) || IsNewGlobalKeyPress(keyboard, Keys.NumPad1);

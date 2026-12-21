@@ -76,6 +76,29 @@ using KifuwarabeGo2026.Reference.PlayRoomGui.Go;
 
 public partial class Game1
 {
+    private readonly TextBoxController _commentTextArea = new(50_000);
+    private string _commentEditorInitialText = "";
+    private bool _isCommentEditorOpen;
+    private int _commentEditorMoveIndex;
+    private GoAppSession? _commentEditorSession;
+    private KeyboardState _previousCommentEditorKeyboard;
+    private TextCompositionState _commentEditorComposition = TextCompositionState.Empty;
+    private bool _isReviewUnsavedChangesConfirmationOpen;
+    private ReviewExitAction? _pendingReviewExitAction;
+    private Keys? _reviewRepeatKey;
+    private double _reviewKeyboardNextRepeatAt;
+    private int? _reviewMouseRepeatCommand;
+    private double _reviewMouseNextRepeatAt;
+    private bool _reviewPopupSeekDragging;
+    private double _lastReviewPopupSeekClickAt = double.NegativeInfinity;
+    private Point _lastReviewPopupSeekClickPoint;
+    private int? _lastReadOnlyChartPopupSeekMoveIndex;
+    private GoGameRecord? _lastAutoSavedLocalGameRecord;
+    private const double ReviewRepeatInitialDelaySeconds = 0.42d;
+    private const double ReviewRepeatIntervalSeconds = 0.075d;
+    private const double ReviewPopupDoubleClickSeconds = 0.36d;
+    private const int ReviewPopupDoubleClickDistance = 18;
+
 
     private bool TryHandleReviewKeyboardInput(KeyboardState keyboard)
     {
@@ -962,7 +985,7 @@ public partial class Game1
 
         try
         {
-            var record = SgfGameRecordConverter.FromSgf(File.ReadAllText(fileName, Encoding.UTF8));
+            var record = GoRecordArchive.Read(fileName);
             RememberSgfDirectory(fileName);
             StartReviewingGameRecord(record, "SGF input", fileName);
         }
@@ -973,7 +996,7 @@ public partial class Game1
     }
 
     private void ExportSgf() =>
-        ExportSgf(_session.CurrentGameRecord, _session.LocalMatchSgfFileName);
+        ExportSgf(_session.CreateGameRecordForExport(), _session.LocalMatchSgfFileName);
 
     /// <summary>
     /// 指定された棋譜を Local と共通の保存フローで SGF 出力します。
@@ -1009,10 +1032,7 @@ public partial class Game1
 
         try
         {
-            var savedRecord = record.Clone();
-            savedRecord.GameComment = global::GameOasis.Shared.GameRecords.RecordEngineOptions.WithDefinitions(record.GameComment, Path.GetDirectoryName(Path.GetFullPath(selectedFileName))!);
-            var sgf = SgfGameRecordConverter.ToSgf(savedRecord);
-            File.WriteAllText(selectedFileName, sgf, Encoding.UTF8);
+            GoRecordArchive.Write(selectedFileName, record);
             RememberSgfDirectory(selectedFileName);
             RefreshSgfAutoSaveState();
             if (markCurrentResultSaved)
@@ -1111,14 +1131,14 @@ public partial class Game1
         if (string.IsNullOrWhiteSpace(_reviewSgfFilePath))
         {
             return ExportSgf(
-                _session.CurrentGameRecord,
+                _session.CreateGameRecordForExport(),
                 $"kifuwarabe-go-commented-{DateTime.Now:yyyyMMdd-HHmmss}.sgf",
                 onSaved: path => _reviewSgfFilePath = path);
         }
 
         try
         {
-            File.WriteAllText(_reviewSgfFilePath, SgfGameRecordConverter.ToSgf(_session.CurrentGameRecord), Encoding.UTF8);
+            GoRecordArchive.Write(_reviewSgfFilePath, _session.CreateGameRecordForExport());
             RememberSgfDirectory(_reviewSgfFilePath);
             RefreshSgfAutoSaveState();
             GuiOperationLog.User("Overwrote reviewed SGF", _reviewSgfFilePath);

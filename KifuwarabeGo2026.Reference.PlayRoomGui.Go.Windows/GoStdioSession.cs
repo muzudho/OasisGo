@@ -3,6 +3,8 @@ namespace KifuwarabeGo2026.Reference.PlayRoomGui.Go.Windows;
 using System.Text.Json;
 using KifuwarabeGo2026.GameOasis.Contracts.Common;
 using KifuwarabeGo2026.GameOasis.Contracts.PlayRoom;
+using KifuwarabeGo2026.GameOasis.Gui.Application.Local.Playing;
+using KifuwarabeGo2026.GameOasis.Gui.Sgf;
 using KifuwarabeGo2026.Reference.PlayDomain.Go;
 using KifuwarabeGo2026.Reference.PlayRoomGui.Go;
 
@@ -50,6 +52,62 @@ public sealed class GoStdioSession
             (x, y) => plan.SetupStones.FirstOrDefault(s => s.Point.X == x && s.Point.Y == y)?.Stone ?? GoStone.Empty,
             plan.StartingPlayer, 0, 0, 0, null, null, "", 0, 0);
         _history.Add(0, _view);
+    }
+
+    /// <summary>Creates a read-only SGF review without starting a match or any engine process.</summary>
+    public static GoStdioSession CreateReview(GoPlayRoomLaunchPlan plan)
+    {
+        if (plan.Activity != GoPlayRoomActivity.Reviewing || plan.InitialPosition is not { } initial)
+            throw new InvalidDataException("A review requires an SGF game record.");
+        return CreateReview(plan, SgfGameRecordConverter.FromSgf(initial.Content));
+    }
+
+    public static GoStdioSession CreateReview(GoGameRecord record)
+    {
+        var startingPlayer = record.Moves.Count > 0 ? record.Moves[0].Stone : GoStone.Black;
+        var plan = new GoPlayRoomLaunchPlan(Guid.NewGuid().ToString("N"), PlayRoomIds.Review,
+            GoPlayRoomActivity.Reviewing, record.BoardSize, record.Komi, record.RuleName, startingPlayer,
+            record.SetupStones.Select(stone => new GoLaunchSetupStone(stone.Point, stone.Stone)).ToArray(),
+            record.TimeLimit, [], [], null);
+        return CreateReview(plan, record);
+    }
+
+    private static GoStdioSession CreateReview(GoPlayRoomLaunchPlan plan, GoGameRecord record)
+    {
+        if (record.BoardSize != plan.BoardSize)
+            throw new InvalidDataException("Review SGF board size does not match the launch request.");
+        if (!GoRecordReplay.TryCreate(record, out var replay, out var warning))
+            throw new InvalidDataException(warning);
+        var session = new GoStdioSession(plan);
+        var evaluations = new List<GoMatchEvaluation>();
+        void Capture()
+        {
+            var lastMove = replay.MoveIndex > 0 ? record.Moves[replay.MoveIndex - 1].Point : null;
+            session._history[replay.MoveIndex] = GoPlayRoomViewState.Capture(GoPlayRoomActivity.Reviewing,
+                record.BoardSize, replay.Board.GetStone, replay.CurrentTurn, replay.MoveIndex,
+                replay.BlackCaptures, replay.WhiteCaptures, replay.KoPoint, null, record.Result,
+                replay.MoveIndex, record.Moves.Count, lastMove);
+        }
+        Capture();
+        while (replay.MoveIndex < record.Moves.Count)
+        {
+            if (!replay.TryAdvance(out warning)) throw new InvalidDataException(warning);
+            var move = record.Moves[replay.MoveIndex - 1];
+            if (move.Analysis is { } analysis)
+            {
+                var winrate = analysis.Winrate is { } rate && double.IsFinite(rate) && rate is >= 0 and <= 1 ? rate : (double?)null;
+                var score = analysis.Score is { } value && double.IsFinite(value) ? value : (double?)null;
+                if (winrate.HasValue || score.HasValue)
+                    evaluations.Add(new(replay.MoveIndex, move.Stone == GoStone.Black ? winrate : 1 - winrate,
+                        move.Stone == GoStone.Black ? score : -score));
+            }
+            Capture();
+        }
+        session._evaluations = evaluations.AsReadOnly();
+        session._view = session._history.Values[^1];
+        session._reviewEnd = record.Moves.Count;
+        session._reviewIndex = 0;
+        return session;
     }
 
     public MatchViewState Update(MatchStateUpdate update)

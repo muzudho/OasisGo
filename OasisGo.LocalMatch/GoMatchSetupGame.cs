@@ -6,6 +6,8 @@ using GameOasis.Shared.Gui.TournamentRules;
 using GameOasis.Shared.LocalApplications;
 using GameOasis.Shared.TournamentRules;
 using GameOasis.Shared.UniversalForms;
+using KifuwarabeGo2026.Reference.MatchRunner.Go;
+using KifuwarabeGo2026.Reference.PlayRoomGui.Go.Windows;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -39,10 +41,13 @@ internal sealed class GoMatchSetupGame : Game
     private readonly Rectangle _white = new(400, 574, 1120, 86);
     private readonly Button _tournament = new(new Rectangle(1100, 250, 420, 60), "TOURNAMENT SELECT", .42f);
     private readonly Button _editBoard = new(new Rectangle(950, 820, 280, 64), "EDIT BOARD", .5f);
+    private readonly Button _review = new(new Rectangle(650, 820, 270, 64), "KIFU REVIEW", .5f);
     private readonly Button _close = new(new Rectangle(400, 820, 220, 64), "CLOSE", .55f);
     private readonly Button _start = new(new Rectangle(1260, 820, 260, 64), "START", .55f);
 
     public GoMatchSettings? Accepted { get; private set; }
+    public GoMatchSettings Settings => _settings;
+    public GoStdioSession? ReviewSession { get; private set; }
 
     public GoMatchSetupGame(LocalApplicationRequest? request, GoMatchSettings settings, string? message, GoTournamentRulesFile tournamentFile)
     {
@@ -94,6 +99,7 @@ internal sealed class GoMatchSetupGame : Game
                 else if (_white.Contains(pointer)) OpenPlayer(false);
                 else if (_tournament.IsHit(pointer)) OpenTournament();
                 else if (_editBoard.IsHit(pointer)) _boardEditor = new(GraphicsDevice, _settings.InitialPosition);
+                else if (_review.IsHit(pointer)) OpenReview();
                 else if (_close.IsHit(pointer)) Exit();
                 else if (_start.IsHit(pointer) && _settings.Black.CanSelect && _settings.White.CanSelect)
                 {
@@ -109,6 +115,40 @@ internal sealed class GoMatchSetupGame : Game
     }
 
     private void OnText(object? sender, TextInputEventArgs input) => _rules?.InputCharacter(input.Character);
+
+    private void OpenReview()
+    {
+        var fallback = GoRecordPreferencesStore.OpenDefault().Current.SgfSaveDirectory;
+        var directory = GoRecordArchive.Folders("local-app:io.github.muzudho.oasisgo.local-match", fallback).FirstOrDefault(Directory.Exists) ?? fallback;
+        var owner = new DialogOwner(Window.Handle);
+        var result = new TaskCompletionSource<string?>();
+        // The native file dialog requires an STA thread, while the MonoGame host may be MTA.
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                using var dialog = new System.Windows.Forms.OpenFileDialog
+                {
+                    Filter = "SGF files (*.sgf)|*.sgf|All files (*.*)|*.*",
+                    DefaultExt = "sgf",
+                    CheckFileExists = true,
+                    InitialDirectory = Directory.Exists(directory) ? directory : "",
+                    Title = "Load SGF game record",
+                };
+                result.SetResult(dialog.ShowDialog(owner) == System.Windows.Forms.DialogResult.OK ? dialog.FileName : null);
+            }
+            catch (Exception error) { result.SetException(error); }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        var path = result.Task.GetAwaiter().GetResult();
+        thread.Join();
+        if (path is null) return;
+        ReviewSession = GoStdioSession.CreateReview(GoRecordArchive.Read(path));
+        Exit();
+    }
+
+    private sealed record DialogOwner(IntPtr Handle) : System.Windows.Forms.IWin32Window;
 
     private void OpenTournament()
     {
@@ -198,7 +238,7 @@ internal sealed class GoMatchSetupGame : Game
             draw.DrawDynamicText($"初期配置 {_settings.InitialPosition.SetupStones.Count} 石 / 手番 {(_settings.InitialPosition.StartingTurn == KifuwarabeGo2026.Reference.PlayDomain.Go.GoStone.Black ? "黒" : "白")}", new Rectangle(400, 668, 1120, 42), Color.White, .46f);
             draw.DrawDynamicText(_message, new Rectangle(400, 718, 1120, 62), Color.White, .42f);
             _start.IsEnabled = _settings.Black.CanSelect && _settings.White.CanSelect;
-            foreach (var button in new[] { _tournament, _editBoard, _close, _start }) button.Draw(pointer, draw);
+            foreach (var button in new[] { _tournament, _review, _editBoard, _close, _start }) button.Draw(pointer, draw);
         }
         draw.End();
         base.Draw(time);

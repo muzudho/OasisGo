@@ -24,85 +24,35 @@ public sealed partial class GoAppSession
     /// </summary>
     private bool ApplyRecordPosition(GoGameRecord record, int moveCount, out string warning)
     {
-        var loadedBoard = new GoBoard(record.BoardSize);
-        foreach (var setupStone in record.SetupStones)
-        {
-            if (!loadedBoard.TrySetSetupStone(setupStone.Point.X, setupStone.Point.Y, setupStone.Stone))
-            {
-                warning = $"Invalid SGF setup stone at {setupStone.Point.X + 1},{setupStone.Point.Y + 1}.";
-                return false;
-            }
-        }
-
-        var blackAgehama = 0;
-        var whiteAgehama = 0;
-        var consecutivePasses = 0;
-        GoPoint? replayKoPoint = null;
-        GoPoint? currentKoPoint = null;
-        TimeSpan? blackTimeLeft = null;
-        TimeSpan? whiteTimeLeft = null;
-        var clampedMoveCount = Math.Clamp(moveCount, 0, record.Moves.Count);
-        for (var i = 0; i < clampedMoveCount; i++)
-        {
-            var move = record.Moves[i];
-            if (move.Stone == GoStone.Black && move.TimeLeftAfterMove is { } blackLeft) blackTimeLeft = blackLeft;
-            if (move.Stone == GoStone.White && move.TimeLeftAfterMove is { } whiteLeft) whiteTimeLeft = whiteLeft;
-            if (move.Point is not { } point)
-            {
-                replayKoPoint = null;
-                currentKoPoint = null;
-                consecutivePasses++;
-                continue;
-            }
-
-            if (!loadedBoard.TryPlaceStone(point.X, point.Y, move.Stone, replayKoPoint, out var capturedStones, out var nextKoPoint))
-            {
-                warning = $"Illegal SGF move at {point.X + 1},{point.Y + 1}.";
-                return false;
-            }
-
-            if (move.Stone == GoStone.Black)
-                blackAgehama += capturedStones;
-            else
-                whiteAgehama += capturedStones;
-
-            replayKoPoint = nextKoPoint;
-            currentKoPoint = nextKoPoint;
-            consecutivePasses = 0;
-        }
+        if (!GoRecordReplay.TryReplay(record, moveCount, out var replay, out warning)) return false;
 
         BoardSize = record.BoardSize;
         _currentTournamentRules.BoardSize = BoardSize;
         _currentTournamentRules.Komi = record.Komi;
         TournamentRulesSaveMessage = "UNSAVED";
-        _board = loadedBoard;
-        CurrentTurn = GetReviewCurrentTurn(record, clampedMoveCount);
-        BlackAgehama = blackAgehama;
-        WhiteAgehama = whiteAgehama;
+        _board = replay.Board;
+        CurrentTurn = replay.CurrentTurn;
+        BlackAgehama = replay.BlackCaptures;
+        WhiteAgehama = replay.WhiteCaptures;
         BlackElapsedTime = TimeSpan.Zero;
         WhiteElapsedTime = TimeSpan.Zero;
-        KoPoint = currentKoPoint;
-        ConsecutivePasses = consecutivePasses;
-        PlayedMoveCount = clampedMoveCount;
-        ReviewMoveIndex = clampedMoveCount;
-        ReviewBlackUsedTime = GetUsedTime(record.TimeLimit, blackTimeLeft);
-        ReviewWhiteUsedTime = GetUsedTime(record.TimeLimit, whiteTimeLeft);
+        KoPoint = replay.KoPoint;
+        ConsecutivePasses = replay.ConsecutivePasses;
+        PlayedMoveCount = replay.MoveIndex;
+        ReviewMoveIndex = replay.MoveIndex;
+        ReviewBlackUsedTime = replay.BlackUsedTime;
+        ReviewWhiteUsedTime = replay.WhiteUsedTime;
         Winner = null;
         GameOverReason = "";
         IsEngineReady = true;
         IsEngineThinking = false;
         EngineErrorMessage = "";
-        CurrentGameRecord = CreateReviewGameRecord(record, clampedMoveCount);
+        CurrentGameRecord = CreateReviewGameRecord(record, replay.MoveIndex);
         ResetPositionHistory();
         ClearBoardEditingHistory();
         warning = "";
         return true;
     }
-
-    private static TimeSpan? GetUsedTime(TimeSpan limit, TimeSpan? timeLeft) =>
-        limit > TimeSpan.Zero && timeLeft is { } remaining
-            ? (remaining >= limit ? TimeSpan.Zero : limit - remaining)
-            : null;
 
     private static GoGameRecord CreateReviewGameRecord(GoGameRecord source, int moveCount)
     {
@@ -127,19 +77,5 @@ public sealed partial class GoAppSession
             record.Moves.Add(source.Moves[i]);
 
         return record;
-    }
-
-    private static GoStone GetReviewCurrentTurn(GoGameRecord record, int moveCount)
-    {
-        if (moveCount < record.Moves.Count)
-            return record.Moves[moveCount].Stone;
-
-        if (moveCount > 0)
-        {
-            var lastStone = record.Moves[moveCount - 1].Stone;
-            return lastStone == GoStone.Black ? GoStone.White : GoStone.Black;
-        }
-
-        return GoStone.Black;
     }
 }

@@ -18,7 +18,8 @@ public sealed record GoPlayRoomHostStartupResult(
     int ExitCode,
     string Code,
     string Message,
-    GoPlayRoomLaunchPlan? Plan);
+    GoPlayRoomLaunchPlan? Plan,
+    GoStdioSession? ReviewSession = null);
 
 /// <summary>保存済み起動要求を囲碁Play Room専用Hostの開始Planへ変換します。</summary>
 public static class GoPlayRoomHostStartup
@@ -52,21 +53,30 @@ public static class GoPlayRoomHostStartup
             return Fail(GoPlayRoomHostExitCodes.RequestReadFailed, "launch-request-read-failed", exception.Message);
         }
 
-        if (!string.Equals(request.RoomTypeId, PlayRoomIds.Match, StringComparison.Ordinal))
+        if (request.RoomTypeId is not (PlayRoomIds.Match or PlayRoomIds.Review))
             return Fail(
                 GoPlayRoomHostExitCodes.RequestRejected,
                 "unsupported-host-room-type",
-                "The first Go Play Room Windows Host slice accepts Local Match requests only.");
+                "The Go Play Room Windows Host accepts Local Match and SGF Review requests.");
 
         if (!GoPlayRoomLaunchInterpreter.TryCreate(request, out var plan, out var errorCode, out var message) || plan is null)
             return Fail(GoPlayRoomHostExitCodes.RequestRejected, errorCode, message);
 
+        GoStdioSession? reviewSession = null;
+        if (plan.Activity == GoPlayRoomActivity.Reviewing)
+        {
+            try { reviewSession = GoStdioSession.CreateReview(plan); }
+            catch (Exception error) when (error is InvalidDataException or ArgumentException or KifuwarabeGo2026.GameOasis.Gui.Sgf.SgfParseException)
+            {
+                return Fail(GoPlayRoomHostExitCodes.RequestRejected, "invalid-go-review-record", error.Message);
+            }
+        }
         return new GoPlayRoomHostStartupResult(
             true,
             GoPlayRoomHostExitCodes.Success,
             "ready",
-            "The saved Local Match request is valid and ready for the Go Play Room window loop.",
-            plan);
+            "The saved request is valid and ready for the Go Play Room window loop.",
+            plan, reviewSession);
     }
 
     private static GoPlayRoomHostStartupResult Fail(int exitCode, string code, string message) =>
