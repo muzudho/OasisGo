@@ -281,11 +281,17 @@ internal static class Program
             "\"" + Assembly.GetExecutingAssembly().Location + "\" --gtp --ponnuki-provider", false,
             AppId: "ponnuki", Role: "provider");
         Check((await PonnukiProviderProtocol.CheckCapabilityAsync(settings)).IsSupported, "Ponnuki provider capability");
+        var options = await PonnukiProviderProtocol.GetGameSettingSpecsAsync(settings);
+        Check(options.Single().Id == "BoardSize", "Independent Ponnuki provider option metadata");
+        var evaluated = await PonnukiProviderProtocol.EvaluateGameSettingsAsync(settings, new Dictionary<string, string> { ["InitialMoveCount"] = "30" });
+        Check(evaluated.Options is null && evaluated.Values["InitialMoveCount"] == "20", "Legacy provider fallback preserves valid options");
         await using var provider = new PonnukiProviderGameSession(settings);
         var position = await provider.StartAsync();
         Check(position.SetupStones.Count == 2 && provider.Seed == 42, "Ponnuki provider initial position and seed");
-        var move = await provider.ListenMoveAsync("C3");
-        Check(move.Accepted && move.GameOver && move.Winner == "black", "Ponnuki provider accepts a move and reports the result");
+        position.Moves.Add(new(KifuwarabeGo2026.Reference.PlayDomain.Go.GoStone.Black, new(2, 2)));
+        var move = await provider.ObserveMovesAsync(position);
+        Check(move is { Accepted: true, GameOver: true, Winner: "black" }, "Ponnuki provider accepts a move and reports the result");
+        Check(ReferenceEquals(move, await provider.ObserveMovesAsync(position)), "Ponnuki does not notify a completed provider twice");
         Console.WriteLine("PASS independent Ponnuki provider lifecycle");
     }
 
@@ -303,6 +309,7 @@ internal static class Program
                     ponnuki && tokens[^1] is "kfw-list-apps" or "kfw-start-app" or "kfw-end-app" or "kfw-listen-move" ? "true" : "false",
                 "list_commands" when setup => "\nkfw-begin-position\nkfw-add-black\nkfw-add-white\nkfw-set-to-play\nkfw-commit-position\nkfw-abort-position",
                 "kfw-list-apps" when ponnuki => "ponnuki",
+                "kfw-describe-options" when ponnuki => "{\"version\":1,\"app\":\"ponnuki\",\"role\":\"provider\",\"options\":[{\"id\":\"BoardSize\",\"type\":\"integer\",\"default\":9}]}",
                 "kfw-start-app" when ponnuki => "{\"app\":\"ponnuki\",\"version\":1,\"boardSize\":9,\"black\":[\"A1\"],\"white\":[\"B2\"],\"seed\":42}",
                 "kfw-listen-move" when ponnuki => "{\"accepted\":true,\"gameOver\":true,\"winner\":\"black\"}",
                 "kfw-options" => "{\"version\":1,\"options\":[{\"id\":\"MaxDepth\",\"type\":\"spin\",\"value\":\"2\"},{\"id\":\"Password\",\"type\":\"spin\",\"value\":\"1234\"}]}",

@@ -6,19 +6,33 @@ using global::GameOasis.Shared.GameRecords;
 using global::GameOasis.Shared.LocalApplications;
 using KifuwarabeGo2026.GameOasis.Gui.Application;
 using KifuwarabeGo2026.GameOasis.Gui.Presentation.Pages.ApplicationSettings;
+using KifuwarabeGo2026.Reference.MatchRunner.Go;
 
 public partial class Game1
 {
+    private static readonly GoRecordPreferencesStore GoRecordPreferences = GoRecordPreferencesStore.OpenDefault();
+
     partial void AddBuiltInRecordFolderRows(List<PlayRoomRecordFolderRow> rows) =>
-        rows.AddRange(OasisGoRecordFolders.CreateRows(ApplicationSettings.Current.SgfSaveDirectory));
+        rows.AddRange(OasisGoRecordFolders.CreateRows(GoRecordPreferences.Current.SgfSaveDirectory));
 
     partial void RefreshBuiltInRecordStorage() => RefreshSgfAutoSaveState();
 
-    partial void PublishBuiltInRecordFolders() => ApplicationSettings.PublishSgfFolders();
+    partial void PublishBuiltInRecordFolders() => PublishGoRecordFolders();
+
+    private static void PublishGoRecordFolders()
+    {
+        var directory = GoRecordPreferences.Current.SgfSaveDirectory;
+        RecordFolderReportWriter.TryPublish("reports/oasisgo/record-folders.json",
+            string.IsNullOrWhiteSpace(directory) ? [] :
+            [
+                ("local", "ローカル対局", directory),
+                ("cgos", "CGOS", directory),
+                ("review", "棋譜レビュー", directory),
+            ]);
+    }
 
     private static IEnumerable<string> GoRecordFolders(string use) =>
-        GameRecordStorage.Read(OasisGoRecordFolders.RoomId(use), OasisGoRecordFolders.GameFolder)
-            .Candidates(ApplicationSettings.Current.SgfSaveDirectory);
+        GoRecordArchive.Folders(OasisGoRecordFolders.RoomId(use), GoRecordPreferences.Current.SgfSaveDirectory);
 }
 
 internal static class OasisGoRecordFolders

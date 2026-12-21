@@ -94,8 +94,9 @@ public partial class Game1
                 if (_session.IsSgfAutoSaveEnabled)
                 {
                     var game = gameEvent == CgosGameEvent.Interrupted ? _cgosGameObservation : _cgosPracticeUnexpectedGame;
-                    var name = CgosSgfFileNameBuilder.Create(_session.SelectedCgosConnectionProfile, game);
-                    AutoSaveSgf(game.CreateGameRecord(), Path.GetFileNameWithoutExtension(name) + "-interrupted.sgf");
+                    var attempt = _cgosRecordSaver.SaveInterrupted(_session.SelectedCgosConnectionProfile, game,
+                        _session.IsSgfAutoSaveEnabled, GoRecordPreferences.Current.SgfSaveDirectory, OnGoRecordSaveFailed);
+                    if (attempt is not null) ReportGoRecordSave(attempt.Path);
                 }
                 break;
         }

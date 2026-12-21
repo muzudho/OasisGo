@@ -3,7 +3,6 @@ namespace KifuwarabeGo2026.GameOasis.Gui.Presentation;
 using KifuwarabeGo2026.GameOasis.Gui.Application;
 using KifuwarabeGo2026.GameOasis.Gui.Application.Local.Playing;
 using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.Watching;
-using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.ConnectionTarget;
 using KifuwarabeGo2026.GameOasis.Gui.Presentation.Pages.Board;
 using KifuwarabeGo2026.GameOasis.Gui.Presentation.Pages.EditTournamentRule;
 using KifuwarabeGo2026.GameOasis.Gui.Presentation.Pages.GtpEngine;

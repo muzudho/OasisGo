@@ -1,7 +1,6 @@
 namespace KifuwarabeGo2026.GameOasis.Gui.Application;
 
 using System;
-using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.ConnectionTarget;
 
 /// <summary>CGOS 接続プロファイルの編集パネルを管理します。</summary>
 public sealed partial class GoAppSession

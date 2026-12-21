@@ -1,8 +1,5 @@
-using OasisGo.TournamentRules;
 namespace KifuwarabeGo2026.GameOasis.Gui.Application;
 
-using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.ConnectionTarget;
-using KifuwarabeGo2026.GameOasis.Gui.Application.Local.Resting.TournamentRule;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -23,13 +20,9 @@ public sealed class ReleaseDefaultSettings
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
     };
 
-    public TournamentRuleDefaultSettings TournamentRuleSettings { get; set; } = new();
-
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 
     public EngineDefaultSettings EngineSettings { get; set; } = new();
-
-    public CgosConnectionDefaultSettings CgosConnectionSettings { get; set; } = new();
 
     public static string FilePath { get; } = FindFilePath();
 
@@ -57,12 +50,8 @@ public sealed class ReleaseDefaultSettings
                 return new ReleaseDefaultSettings();
             }
 
-            settings.TournamentRuleSettings ??= new TournamentRuleDefaultSettings();
             settings.EngineSettings ??= new EngineDefaultSettings();
-            settings.CgosConnectionSettings ??= new CgosConnectionDefaultSettings();
-            settings.TournamentRuleSettings.TournamentRules ??= GoTournamentRuleDefaults.Create();
             settings.EngineSettings.GtpEngines ??= [];
-            settings.CgosConnectionSettings.CgosConnections ??= [];
             return settings;
         }
         catch (Exception)
@@ -99,17 +88,7 @@ public sealed class ReleaseDefaultSettings
     }
 }
 
-public sealed class TournamentRuleDefaultSettings
-{
-    public List<TournamentRules> TournamentRules { get; set; } = GoTournamentRuleDefaults.Create();
-}
-
 public sealed class EngineDefaultSettings
 {
     public List<GtpEngineProfile> GtpEngines { get; set; } = [];
-}
-
-public sealed class CgosConnectionDefaultSettings
-{
-    public List<CgosConnectionProfile> CgosConnections { get; set; } = [];
 }

@@ -3,7 +3,6 @@ namespace KifuwarabeGo2026.GameOasis.Gui;
 using System;
 using System.Linq;
 using KifuwarabeGo2026.GameOasis.Gui.Application;
-using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.ConnectionTarget;
 using OasisGo.Connectors.Cgos.Application;
 using OasisGo.Connectors.Cgos.Application.GameServerSelector;
 
@@ -21,7 +20,7 @@ public partial class Game1
                 SaveCgosConnectionProfiles(profiles);
                 _session.SetCgosConnectionProfiles(profiles);
             },
-            ApplicationSettingsCgosConnectionStore.Instance.ListPath);
+            _cgosConnectionFile.ListPath);
         OpenGameServerSelector(catalog, selectedId, () => CgosModule?.IsRunning == true,
             entry =>
             {

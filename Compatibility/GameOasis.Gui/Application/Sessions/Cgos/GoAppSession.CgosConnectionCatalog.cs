@@ -3,7 +3,6 @@ namespace KifuwarabeGo2026.GameOasis.Gui.Application;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.ConnectionTarget;
 using KifuwarabeGo2026.Reference.PlayDomain.Go;
 
 /// <summary>CGOS 接続プロファイルのカタログ操作を管理します。</summary>

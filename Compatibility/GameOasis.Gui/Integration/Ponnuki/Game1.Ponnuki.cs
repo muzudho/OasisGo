@@ -6,7 +6,6 @@ using global::StationeryUI.Platform;
 namespace KifuwarabeGo2026.GameOasis.Gui;
 
 using KifuwarabeGo2026.GameOasis.Gui.Application;
-using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.ConnectionTarget;
 using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.Watching;
 using KifuwarabeGo2026.GameOasis.Gui.Application.Local.Playing;
 using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Casual.Ponnuki;
@@ -95,8 +94,6 @@ public partial class Game1
             record.RootComment = $"PONNUKI RANDOM SEEDS\nProvider: {seeds.Provider}\nBlack Player: {_session.GetPonnukiPlayerSeedLabel(GoStone.Black)} / {seeds.Player1}\nWhite Player: {_session.GetPonnukiPlayerSeedLabel(GoStone.White)} / {seeds.Player2}";
             if (!_session.LoadGameRecordAsInitialPosition(record, out var warning))
                 throw new InvalidOperationException(warning);
-            _ponnukiProviderObservedMoveCount = 0;
-
             GuiOperationLog.User(
                 "Started Local App",
                 $"app=ponnuki; provider={provider.DisplayName}; board={record.BoardSize}; setupStones={record.SetupStones.Count}; seed={_ponnukiProviderGameSession.Seed}");
@@ -120,23 +117,11 @@ public partial class Game1
 
         try
         {
-            while (_ponnukiProviderObservedMoveCount < _session.CurrentGameRecord.Moves.Count)
+            if (_ponnukiProviderGameSession.ObserveMovesAsync(_session.CurrentGameRecord).GetAwaiter().GetResult() is { } result)
             {
-                var move = _session.CurrentGameRecord.Moves[_ponnukiProviderObservedMoveCount];
-                var vertex = move.Point is { } point
-                    ? GtpCoordinate.FormatVertex(point, _session.BoardSize)
-                    : "pass";
-                var result = _ponnukiProviderGameSession.ListenMoveAsync(vertex).GetAwaiter().GetResult();
-                _ponnukiProviderObservedMoveCount++;
-                if (!result.Accepted)
-                    throw new InvalidOperationException("The App Provider rejected the move notification.");
-
-                if (result.GameOver)
-                {
-                    _session.CompleteLocalApp(result.WinnerStone, result.Reason);
-                    StopPonnukiProviderGame();
-                    return;
-                }
+                _session.CompleteLocalApp(result.WinnerStone, result.Reason);
+                StopPonnukiProviderGame();
+                return;
             }
 
             if (_session.CurrentMode.Kind != GoAppModeKind.Playing)

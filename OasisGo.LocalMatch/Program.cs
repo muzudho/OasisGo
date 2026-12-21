@@ -16,21 +16,6 @@ var recordDirectory = Path.Combine(Environment.GetFolderPath(Environment.Special
 bool ReportFolders(string? root = null) => RecordFolderReportWriter.TryPublish(report,
     [("default", "ローカル対局", recordDirectory)], root);
 
-static void SaveRecord(string path, string content)
-{
-    var temporary = path + ".tmp";
-    try
-    {
-        File.WriteAllText(temporary, content);
-        File.Move(temporary, path);
-    }
-    finally
-    {
-        try { File.Delete(temporary); }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
-    }
-}
-
 try
 {
     if (args is ["--stdio"] || args is ["--stdio-contract-smoke"])
@@ -87,24 +72,10 @@ try
         message = result.Message;
         if (result.GameRecord is { } record)
         {
-            var storage = GameRecordStorage.Read(roomId, "Go");
             var fileName = $"{DateTime.Now:yyyyMMdd-HHmmss}-{result.RequestId}.sgf";
-            message = "棋譜を保存できませんでした。";
-            foreach (var directory in storage.Candidates(recordDirectory))
-            {
-                try
-                {
-                    Directory.CreateDirectory(directory);
-                    SaveRecord(Path.Combine(directory, fileName), record.Content);
-                    GameRecordStorage.ReportUsedDirectory(roomId, directory);
-                    message = "棋譜を保存しました。";
-                    break;
-                }
-                catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
-                {
-                    Trace.TraceWarning("Go record save failed: {0}: {1}", directory, error.Message);
-                }
-            }
+            var path = GoRecordArchive.TrySave(roomId, recordDirectory, fileName, record.Content,
+                (directory, error) => Trace.TraceWarning("Go record save failed: {0}: {1}", directory, error.Message));
+            message = path is null ? "棋譜を保存できませんでした。" : "棋譜を保存しました。";
         }
     }
 }

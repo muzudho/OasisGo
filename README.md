@@ -22,7 +22,9 @@ Game Oasis のロビーから同梱の囲碁機能を利用できます。既存
 
 大会ルールの保存先は Game Oasis データフォルダー内の `OasisGo/tournament-rules.local.json` です。初回に旧 `application-settings.json` の大会ルール一覧を読み取り、外部アプリと旧ロビー画面で同じ一覧を使います。
 
-CGOS の同梱登録情報は `OasisGo.Connectors.Cgos.Application`、ポン抜きの App Provider 通信と状態管理は `KifuwarabeGo2026.Reference.MatchRunner.Go` が所有します。CGOS・ポン抜きの画面、SGF 入力、既存の囲碁レビューの接続部分は引き続き互換ソース側で利用できます。
+CGOS の接続先は `OasisGo/cgos-connections.local.json`、囲碁の棋譜保存フォルダーと自動保存設定は `OasisGo/record-preferences.local.json` に保存します。いずれも初回のみ旧共有設定から引き継ぎます。接続先の ID、接続先の Wi-Fi 設定、および既存棋譜の保存先はそのまま利用できます。
+
+CGOS の同梱登録情報・接続先設定・棋譜保存の判断は `OasisGo.Connectors.Cgos.Application` が所有します。ポン抜きの App Provider 通信、設定の取得と評価、着手通知の進行、および囲碁の棋譜保存処理は `KifuwarabeGo2026.Reference.MatchRunner.Go` が所有します。CGOS・ポン抜きの画面、SGF 入力、既存の囲碁レビューの接続部分は引き続き互換ソース側で利用できます。
 
 ## 公開仕様とテストデータ
 

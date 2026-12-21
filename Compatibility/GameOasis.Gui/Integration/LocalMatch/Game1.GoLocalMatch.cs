@@ -6,7 +6,6 @@ using global::StationeryUI.Platform;
 namespace KifuwarabeGo2026.GameOasis.Gui;
 
 using KifuwarabeGo2026.GameOasis.Gui.Application;
-using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.ConnectionTarget;
 using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.Watching;
 using KifuwarabeGo2026.GameOasis.Gui.Application.Local.Playing;
 using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Casual.Ponnuki;
@@ -113,7 +112,7 @@ public partial class Game1
             $"request={completion.RequestId}; ready={completion.WasReady}; status={completion.Status}; exitCode={completion.ExitCode}; code={completion.ErrorCode}; message={completion.Message}; diagnostic={completion.Diagnostic}");
         if (completion.IsNormalExit && completion.Match is { Status: MatchCompletionStatus.Finished } match)
         {
-            if (ApplicationSettings.Current.IsSgfAutoSaveEnabled && completion.GameRecord is { MediaType: "application/x-go-sgf" } savedGame)
+            if (GoRecordPreferences.Current.IsSgfAutoSaveEnabled && completion.GameRecord is { MediaType: "application/x-go-sgf" } savedGame)
             {
                 var record = SgfGameRecordConverter.FromSgf(savedGame.Content);
                 AutoSaveSgf(record, LocalMatchSgfFileNameBuilder.Create(record.BlackPlayerName, record.WhitePlayerName, DateTime.Now));

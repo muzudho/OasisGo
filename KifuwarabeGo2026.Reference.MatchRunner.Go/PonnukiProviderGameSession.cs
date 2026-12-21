@@ -1,4 +1,5 @@
 using KifuwarabeGo2026.FormalAdapter.Gtp.Client;
+using KifuwarabeGo2026.FormalAdapter.Gtp.Go;
 using KifuwarabeGo2026.GameOasis.Gui.Application.Local.Playing;
 using KifuwarabeGo2026.Reference.PlayDomain.Go;
 using System;
@@ -12,6 +13,8 @@ public sealed class PonnukiProviderGameSession : IAsyncDisposable
     private readonly GtpEngineClient _client;
     private bool _usesAppLifecycle;
     private bool _appStarted;
+    private int _observedMoveCount;
+    private PonnukiMoveResult? _completed;
 
     public PonnukiProviderGameSession(GtpEngineSettings settings)
     {
@@ -34,7 +37,25 @@ public sealed class PonnukiProviderGameSession : IAsyncDisposable
         response.ThrowIfError(command);
         _appStarted = _usesAppLifecycle;
         Seed = PonnukiProviderProtocol.ParseSeed(response.Payload);
+        _observedMoveCount = 0;
+        _completed = null;
         return PonnukiProviderProtocol.ParsePosition(response.Payload);
+    }
+
+    /// <summary>Notifies the app provider of each newly accepted match move exactly once.</summary>
+    public async Task<PonnukiMoveResult?> ObserveMovesAsync(GoGameRecord record)
+    {
+        if (_completed is not null) return _completed;
+        while (_observedMoveCount < record.Moves.Count)
+        {
+            var move = record.Moves[_observedMoveCount];
+            var vertex = move.Point is { } point ? GtpCoordinate.FormatVertex(point, record.BoardSize) : "pass";
+            var result = await ListenMoveAsync(vertex);
+            if (!result.Accepted) throw new InvalidOperationException("The App Provider rejected the move notification.");
+            _observedMoveCount++;
+            if (result.GameOver) return _completed = result;
+        }
+        return null;
     }
 
     public async Task<PonnukiMoveResult> ListenMoveAsync(string vertex)

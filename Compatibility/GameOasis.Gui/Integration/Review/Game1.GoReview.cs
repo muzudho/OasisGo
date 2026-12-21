@@ -6,7 +6,6 @@ using global::StationeryUI.Platform;
 namespace KifuwarabeGo2026.GameOasis.Gui;
 
 using KifuwarabeGo2026.GameOasis.Gui.Application;
-using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.ConnectionTarget;
 using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.Watching;
 using KifuwarabeGo2026.GameOasis.Gui.Application.Local.Playing;
 using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Casual.Ponnuki;
@@ -14,6 +13,7 @@ using KifuwarabeGo2026.GameOasis.Gui.Application.Local.Resting.TournamentRule;
 using KifuwarabeGo2026.GameOasis.Gui.Application.Updates;
 using KifuwarabeGo2026.GameOasis.Gui.Domain;
 using KifuwarabeGo2026.Reference.PlayDomain.Go;
+using KifuwarabeGo2026.Reference.MatchRunner.Go;
 using KifuwarabeGo2026.GameOasis.Gui.Infrastructure.FileSystem;
 using KifuwarabeGo2026.GameOasis.Gui.Infrastructure.Logging;
 using KifuwarabeGo2026.GameOasis.Gui.Infrastructure;
@@ -249,7 +249,7 @@ public partial class Game1
                 ToggleSgfAutoSave();
                 if (_session.IsSgfAutoSaveEnabled)
                 {
-                    _lastAutoSavedCgosGameId = null;
+                    _cgosRecordSaver.ResetRegular();
                     TryAutoSaveCgosGame();
                 }
             }
@@ -1032,7 +1032,7 @@ public partial class Game1
         var enabled = !_session.IsSgfAutoSaveEnabled;
         try
         {
-            ApplicationSettings.SaveSgfAutoSaveEnabled(enabled);
+            GoRecordPreferences.SaveAutoSaveEnabled(enabled);
             _session.SetSgfAutoSaveEnabled(enabled);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
@@ -1046,48 +1046,24 @@ public partial class Game1
     {
         var available = GoRecordFolders("local-match").Concat(GoRecordFolders("cgos")).Any(Directory.Exists);
         _session.SetSgfAutoSaveAvailability(available);
-        _session.SetSgfAutoSaveEnabled(available && ApplicationSettings.Current.IsSgfAutoSaveEnabled);
+        _session.SetSgfAutoSaveEnabled(available && GoRecordPreferences.Current.IsSgfAutoSaveEnabled);
     }
 
     private bool AutoSaveSgf(GoGameRecord record, string fileName, string use = "local-match")
     {
-        foreach (var directory in GoRecordFolders(use))
-        {
-            try
-            {
-                Directory.CreateDirectory(directory);
-                var path = Path.Combine(directory, Path.GetFileName(fileName));
-                var savedRecord = record.Clone();
-                savedRecord.GameComment = global::GameOasis.Shared.GameRecords.RecordEngineOptions.WithDefinitions(record.GameComment, directory);
-                var sgf = SgfGameRecordConverter.ToSgf(savedRecord);
-                WriteAutoSavedSgf(path, sgf);
-                global::GameOasis.Shared.GameRecords.GameRecordStorage.ReportUsedDirectory(OasisGoRecordFolders.RoomId(use), directory);
-                _session.SetSgfAutoSaveStatus("AUTO SAVED");
-                GuiOperationLog.User("Automatically saved SGF", path);
-                return true;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
-            {
-                ApplicationErrorLog.Write("SGF AUTO SAVE", "Could not save the SGF game record at " + directory, ex);
-            }
-        }
-        _session.SetSgfAutoSaveStatus("SAVE FAILED");
-        return false;
+        var path = GoRecordArchive.TrySave(OasisGoRecordFolders.RoomId(use), GoRecordPreferences.Current.SgfSaveDirectory,
+            fileName, record, OnGoRecordSaveFailed);
+        return ReportGoRecordSave(path);
     }
 
-    private static void WriteAutoSavedSgf(string path, string sgf)
+    private static void OnGoRecordSaveFailed(string directory, Exception error) =>
+        ApplicationErrorLog.Write("SGF AUTO SAVE", "Could not save the SGF game record at " + directory, error);
+
+    private bool ReportGoRecordSave(string? path)
     {
-        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            File.WriteAllText(temporary, sgf, Encoding.UTF8);
-            File.Move(temporary, path, overwrite: true);
-        }
-        finally
-        {
-            try { File.Delete(temporary); }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
-        }
+        _session.SetSgfAutoSaveStatus(path is null ? "SAVE FAILED" : "AUTO SAVED");
+        if (path is not null) GuiOperationLog.User("Automatically saved SGF", path);
+        return path is not null;
     }
 
     private void MarkCurrentResultSgfSaved()
@@ -1106,22 +1082,23 @@ public partial class Game1
     }
 
     private static string GetInitialSgfDirectory() =>
-        Directory.Exists(ApplicationSettings.Current.SgfSaveDirectory)
-            ? ApplicationSettings.Current.SgfSaveDirectory
+        Directory.Exists(GoRecordPreferences.Current.SgfSaveDirectory)
+            ? GoRecordPreferences.Current.SgfSaveDirectory
             : AppContext.BaseDirectory;
 
     private static void RememberSgfDirectory(string fileName)
     {
         var directory = Path.GetDirectoryName(fileName);
         if (string.IsNullOrWhiteSpace(directory) ||
-            string.Equals(directory, ApplicationSettings.Current.SgfSaveDirectory, StringComparison.OrdinalIgnoreCase))
+            string.Equals(directory, GoRecordPreferences.Current.SgfSaveDirectory, StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
 
         try
         {
-            ApplicationSettings.SaveSgfDirectory(directory);
+            GoRecordPreferences.SaveDirectory(directory);
+            PublishGoRecordFolders();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
@@ -1170,7 +1147,7 @@ public partial class Game1
         if (path is null) return false;
         try
         {
-            WriteAutoSavedSgf(path, SgfGameRecordConverter.ToSgf(_session.CurrentGameRecord));
+            GoRecordArchive.WriteAtomic(path, SgfGameRecordConverter.ToSgf(_session.CurrentGameRecord));
             _session.SetLocalResultSgfSaved(true);
             _session.SetSgfAutoSaveStatus("SAVED");
             GuiOperationLog.User("Saved edited local SGF comment", path);

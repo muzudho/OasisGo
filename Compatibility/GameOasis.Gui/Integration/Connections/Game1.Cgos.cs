@@ -6,7 +6,6 @@ using global::StationeryUI.Platform;
 namespace KifuwarabeGo2026.GameOasis.Gui;
 
 using KifuwarabeGo2026.GameOasis.Gui.Application;
-using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.ConnectionTarget;
 using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Formal.OnlineMatch.Cgos.Watching;
 using KifuwarabeGo2026.GameOasis.Gui.Application.Local.Playing;
 using KifuwarabeGo2026.GameOasis.Gui.Application.GoApps.Casual.Ponnuki;
@@ -592,17 +591,9 @@ public partial class Game1
 
     private void TryAutoSaveCgosGame()
     {
-        if (!_session.IsSgfAutoSaveEnabled ||
-            !_cgosGameObservation.IsFinished ||
-            _lastAutoSavedCgosGameId == _cgosGameObservation.GameId)
-        {
-            return;
-        }
-
-        _lastAutoSavedCgosGameId = _cgosGameObservation.GameId;
-        if (AutoSaveSgf(
-            _cgosGameObservation.CreateGameRecord(),
-            CgosSgfFileNameBuilder.Create(_session.SelectedCgosConnectionProfile, _cgosGameObservation), "cgos"))
+        var attempt = _cgosRecordSaver.SaveFinished(_session.SelectedCgosConnectionProfile, _cgosGameObservation,
+            _session.IsSgfAutoSaveEnabled, GoRecordPreferences.Current.SgfSaveDirectory, practice: false, OnGoRecordSaveFailed);
+        if (attempt is not null && ReportGoRecordSave(attempt.Path))
         {
             _session.SetCgosResultSgfSaved(true);
         }
@@ -621,17 +612,9 @@ public partial class Game1
 
     private void TryAutoSaveCgosPracticeUnexpectedGame()
     {
-        if (!_session.IsSgfAutoSaveEnabled ||
-            !_cgosPracticeUnexpectedGame.IsFinished ||
-            _lastAutoSavedCgosPracticeGameId == _cgosPracticeUnexpectedGame.GameId)
-        {
-            return;
-        }
-
-        _lastAutoSavedCgosPracticeGameId = _cgosPracticeUnexpectedGame.GameId;
-        AutoSaveSgf(
-            _cgosPracticeUnexpectedGame.CreateGameRecord(),
-            "unexpected-practice-" + CgosSgfFileNameBuilder.Create(_session.SelectedCgosConnectionProfile, _cgosPracticeUnexpectedGame), "cgos");
+        var attempt = _cgosRecordSaver.SaveFinished(_session.SelectedCgosConnectionProfile, _cgosPracticeUnexpectedGame,
+            _session.IsSgfAutoSaveEnabled, GoRecordPreferences.Current.SgfSaveDirectory, practice: true, OnGoRecordSaveFailed);
+        if (attempt is not null) ReportGoRecordSave(attempt.Path);
     }
 
     /// <summary>CGOSの終局棋譜を共通レビューへ渡し、タイムライン末端のRESULTを表示します。</summary>
