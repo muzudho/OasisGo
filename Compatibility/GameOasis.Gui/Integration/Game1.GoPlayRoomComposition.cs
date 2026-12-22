@@ -75,6 +75,114 @@ using KifuwarabeGo2026.Reference.PlayRoomGui.Go;
 
 public partial class Game1
 {
+    private bool IsBundledPlayRoomOpen => _session.UseKind is not null;
+
+    private void InitializeBundledPresentation() =>
+        _presentationServices = GoPresentationFactory.Create(GraphicsDevice, Content, _textRasterizer, () => CgosUi);
+
+    private Point GetBundledBackgroundMousePosition(Point mouse) =>
+        _activeGtpEngineIntegerOption is not null || _activeGtpEngineStringOption is not null
+            ? new Point(-1, -1)
+            : mouse;
+
+    private bool TryUpdateBundledTournamentSelector(KeyboardState keyboard, GameTime gameTime, bool acceptsInput)
+    {
+        if (_tournamentRuleSelector is null && _session.IsTournamentRulesSelectionDialogOpen)
+        {
+            _session.CancelTournamentRulesSelectionDialog();
+            OpenGoTournamentRuleSelector();
+        }
+        if (_tournamentRuleSelector is not { } selector) return false;
+
+        selector.UpdateKeyboard(keyboard, gameTime, _clipboardService, acceptsInput);
+        if (acceptsInput) UpdateScreenshotKeyboardInput(keyboard);
+        UpdateMouseInput();
+        _previousKeyboard = keyboard;
+        return true;
+    }
+
+    private bool TryDrawBundledTournamentSelector(Point mouse)
+    {
+        if (_tournamentRuleSelector is not { } selector || _presentationServices is null) return false;
+        selector.Draw(_presentationServices.Stationery, mouse, _presentationServices.Stationery.DrawBackground);
+        return true;
+    }
+
+    private bool TryClickBundledTournamentSelector(Point point, MouseState mouse)
+    {
+        if (_tournamentRuleSelector is not { } selector) return false;
+        if (_previousMouse.LeftButton == ButtonState.Released && mouse.LeftButton == ButtonState.Pressed)
+            selector.Click(point, _presentationServices!.Stationery);
+        return true;
+    }
+
+    private bool TryInputBundledTournamentRuleCharacter(char character)
+    {
+        if (_tournamentRuleSelector is not { } selector) return false;
+        selector.InputCharacter(character);
+        return true;
+    }
+
+    private void DrawBundledLobbyTitle(Point mouse)
+    {
+        _presentationServices!.Presentation.DrawTitle(_session, mouse,
+            LobbyScreenPresenter.Create(_lobbyInput.CurrentPage,
+                _gameOasisComposition?.Client.State.PlaySpaces ?? [], _lobbyInput.Home),
+            _appProviderTabIndex, false);
+    }
+
+    private bool HideBreadcrumbForBundledPlayRoom(Point mouse) =>
+        _session.CurrentMode.Kind is GoAppModeKind.Reviewing or GoAppModeKind.GameOver &&
+        PopupTrendChartRenderer.IsBottomNavigationControlsNearby(mouse);
+
+    private void MarkBundledPlayRoomFrameDrawn() => _playingScene.MarkFrameDrawn();
+
+    private void DisposeBundledPlayRoom() => _playingScene.Dispose();
+
+    private void AttachBundledPlayRoomBridges()
+    {
+        _playingScene.AttachGameOasisPlayerBridge(_gameOasisComposition!.PlayerParticipationBridge);
+        _playingScene.AttachGameOasisPlayerBridge(_gameOasisComposition.SecondaryPlayerParticipationBridge);
+        _playingScene.AttachGameOasisLocalMatchLifecycle(_gameOasisComposition.LocalMatchLifecycle);
+    }
+
+    private bool TryHandleBundledLobbyEditorClick(Point point)
+    {
+        if (_session.IsGtpEngineEditPanelOpen)
+        {
+            TryHandleGtpEngineEditPanelClick(point);
+            return true;
+        }
+        if (_session.IsGtpEngineSelectionDialogOpen)
+        {
+            TryHandleGtpEngineSelectionDialogClick(point);
+            return true;
+        }
+        return false;
+    }
+
+    private void OpenBundledEngineRegistration() => _session.OpenGtpEngineManagementDialog();
+
+    private void OpenBundledEntryRegistration() => _session.OpenEntryProfileManagementDialog();
+
+    private void ReturnBundledPlayRoomToLobby() => _session.ReturnToLobbyKeepingConnections();
+
+    private string? GetBundledTournamentRulesScreenState() =>
+        _tournamentRuleSelector is { } selector
+            ? selector.Session.IsEditing ? "TournamentRules/Properties" : "TournamentRules/Select"
+            : null;
+
+    private string? GetBundledPlayRoomScreenState() =>
+        _session.UseKind switch
+        {
+            GoAppUseKind.LocalPlay => _playingScene.IsInitialPositionConciergeVisible
+                ? "Formal/LocalMatch/InitialPositionConcierge"
+                : $"Formal/LocalMatch/{_session.CurrentMode.Kind}",
+            GoAppUseKind.LocalApps => $"Casual/Ponnuki/{_session.CurrentMode.Kind}",
+            GoAppUseKind.CgosClient => $"Formal/OnlineMatch.Cgos/{_session.CgosConnectionFlowKind}/{_session.CurrentMode.Kind}",
+            _ => null
+        };
+
     private void CompleteBundledPlayRoomOperations()
     {
         CompleteGtpEngineSelectionLoading();
@@ -142,7 +250,8 @@ public partial class Game1
         }
         return false;
     }
-    private readonly GoAppSession _session = new();
+    private readonly GoAppSession _session;
+    private static GoAppSession CreateBundledPlayRoomSession(global::GameOasis.Shared.Gui.ModalWindows.ModalWindowStack modalWindows) => new(modalWindows);
     private readonly IPlayRoomLauncher _playRoomInstaller;
     private readonly TournamentRulesSetting _tournamentRulesSetting;
     private readonly PlayingScene _playingScene;

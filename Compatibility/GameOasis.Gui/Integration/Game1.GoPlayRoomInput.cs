@@ -218,7 +218,7 @@ public partial class Game1
                 _session.SetPlayerEditKind(EntryProfileKind.Human);
             else if (entryEditor.EngineTypeButton.IsHit(point))
                 _session.SetPlayerEditKind(EntryProfileKind.Computer);
-            else if (_session.PlayerEditDraft.Kind == EntryProfileKind.Computer && HandleEntryOptionPresetClick(entryEditor, point))
+            else if (_session.PlayerEditDraft.Kind == EntryProfileKind.Computer && HandleEntryOptionPresetClick(_session.PlayerEditDraft, entryEditor, point))
                 return;
             else if (_session.PlayerEditDraft.Kind == EntryProfileKind.Computer &&
                       EditEntryProfile.Default.IsEngineChangeHit(point))
@@ -1299,4 +1299,312 @@ public partial class Game1
                 return false;
         }
     }
+
+    private bool TryHandleBundledReviewMouse(MouseState mouse, Point point)
+    {
+        if (_isCommentEditorOpen)
+        {
+            var commentDialog = TextAreaDialog.Default;
+            Mouse.SetCursor(commentDialog.IsTextBoxHit(point) ? MouseCursor.IBeam : MouseCursor.Arrow);
+            if (_previousMouse.LeftButton == ButtonState.Released && mouse.LeftButton == ButtonState.Pressed)
+            {
+                commentDialog.SetHasChanges(_commentTextArea.Text != _commentEditorInitialText);
+                if (commentDialog.IsTextBoxHit(point) && _presentationServices is not null)
+                {
+                    _commentTextArea.BeginMouseSelection(
+                        commentDialog.GetCaretIndex(_presentationServices.Stationery, point, _commentTextArea.Text),
+                        IsShiftDown());
+                }
+                else if (commentDialog.ApplyButton.IsHit(point))
+                {
+                    if (_commentTextArea.Text != _commentEditorInitialText) CommitCommentEditor(saveToFile: true);
+                    else CancelCommentEditor();
+                }
+                else if (commentDialog.DiscardButton.IsHit(point))
+                {
+                    CancelCommentEditor();
+                    BeginDiscardTransition();
+                }
+            }
+            else if (mouse.LeftButton == ButtonState.Pressed && _previousMouse.LeftButton == ButtonState.Pressed &&
+                     _commentTextArea.IsMouseSelecting && _presentationServices is not null)
+            {
+                _commentTextArea.UpdateMouseSelection(
+                    commentDialog.GetCaretIndex(_presentationServices.Stationery, point, _commentTextArea.Text));
+            }
+            else if (mouse.LeftButton == ButtonState.Released)
+            {
+                _commentTextArea.EndMouseSelection();
+            }
+            return true;
+        }
+        if (_isReviewUnsavedChangesConfirmationOpen)
+        {
+            if (_previousMouse.LeftButton == ButtonState.Released && mouse.LeftButton == ButtonState.Pressed)
+            {
+                if (HeadUpDisplayComponent.Default.ReviewUnsavedChangesConfirmation.SaveButton.IsHit(point) == true) SavePendingReviewExit();
+                else if (HeadUpDisplayComponent.Default.ReviewUnsavedChangesConfirmation.DiscardButton.IsHit(point) == true) CompletePendingReviewExit(discardChanges: true);
+                else if (HeadUpDisplayComponent.Default.ReviewUnsavedChangesConfirmation.CancelButton.IsHit(point) == true) CancelPendingReviewExit();
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private void UpdateBundledPlayRoomMouseHover(MouseState mouse, Point point)
+    {
+        UpdateTextBoxMouseDrag(mouse, point);
+        var isGtpEngineOptionInputPopupOpen =
+            _activeGtpEngineIntegerOption is not null ||
+            _activeGtpEngineStringOption is not null;
+        if (isGtpEngineOptionInputPopupOpen)
+        {
+            Mouse.SetCursor(MouseCursor.Arrow);
+        }
+        else
+        {
+            UpdateCatalogOrderDrag(mouse, point);
+            var engineErrorLogHovered = _session.UseKind == GoAppUseKind.LocalPlay &&
+                PlayersComponent.Default.GetEngineErrorLogHit(point, _session);
+            var boardLensButtonHovered = _session.CurrentMode.Kind == GoAppModeKind.Reviewing &&
+                BoardAndReviewScreen.Default.Review.BoardLensButton.IsHit(point);
+            var boardLensFamilyButtonHovered = _session.CurrentMode.Kind == GoAppModeKind.Reviewing &&
+                BoardAndReviewScreen.Default.Review.BoardLensNextButton.IsHit(point);
+            var boardLensExitButtonHovered = _session.CurrentMode.Kind == GoAppModeKind.Reviewing &&
+                BoardAndReviewScreen.Default.Review.BoardLensExitButton.IsHit(point);
+            var boardLensPreviousButtonHovered = _session.CurrentMode.Kind == GoAppModeKind.Reviewing &&
+                BoardAndReviewScreen.Default.Review.BoardLensPreviousButton.IsHit(point);
+            Mouse.SetCursor(engineErrorLogHovered || boardLensButtonHovered || boardLensFamilyButtonHovered || boardLensExitButtonHovered || boardLensPreviousButtonHovered
+                ? MouseCursor.Hand
+                : MouseCursor.Arrow);
+            if (_variationSession is null)
+            {
+                UpdateReviewMouseRepeat(mouse, point);
+                UpdateReviewPopupSeekDrag(mouse, point);
+            }
+        }
+    }
+
+    private bool TryHandleBundledInputPopupClick(Point point)
+    {
+        if (_tournamentRulesSetting.IsTimeInputOpen)
+        {
+            if (HeadUpDisplayComponent.Default.PopupTimeUnderline.IsTextBoxHit(point, out var part) == true)
+                _tournamentRulesSetting.BeginTimeInputSelection(part,
+                    HeadUpDisplayComponent.Default.PopupTimeUnderline.GetCaretIndex(_presentationServices!.Stationery, part, point, _tournamentRulesSetting.TimeInputTexts[part]));
+            else
+            {
+                var spinHandled = false;
+                if (_presentationServices is not null)
+                {
+                    for (var index = 0; index < 3; index++)
+                    {
+                        var spin = HeadUpDisplayComponent.Default.PopupTimeUnderline.SpinButtons[index];
+                        var step = index == 0 ? 1 : 1;
+                        if (spin.UpButton.IsHit(point)) { _tournamentRulesSetting.ChangeTimeInput(index, step); spinHandled = true; break; }
+                        if (spin.DownButton.IsHit(point)) { _tournamentRulesSetting.ChangeTimeInput(index, -step); spinHandled = true; break; }
+                    }
+                }
+                if (!spinHandled && HeadUpDisplayComponent.Default.PopupTimeUnderline.OkButton.IsHit(point) == true)
+                    _tournamentRulesSetting.CommitTimeInput();
+                else if (!spinHandled && HeadUpDisplayComponent.Default.PopupTimeUnderline.CancelButton.IsHit(point) == true)
+                    _tournamentRulesSetting.CancelTimeInput();
+            }
+            return true;
+        }
+
+        if (_tournamentRulesSetting.IsMoveLimitInputOpen)
+        {
+            if (HeadUpDisplayComponent.Default.PopupNumberUnderline.IsTextBoxHit(point) == true)
+                _tournamentRulesSetting.BeginMoveLimitInputSelection(
+                    HeadUpDisplayComponent.Default.PopupNumberUnderline.GetCaretIndex(_presentationServices!.Stationery, point, _tournamentRulesSetting.MoveLimitInputText), IsShiftDown());
+            else
+            {
+                var spinHandled = false;
+                if (HeadUpDisplayComponent.Default.PopupNumberUnderline.SpinButtons.Count >= 3)
+                for (var index = 0; index < 3; index++)
+                {
+                    var step = index switch { 0 => 100, 1 => 10, _ => 1 };
+                    var spinButton = HeadUpDisplayComponent.Default.PopupNumberUnderline.SpinButtons[index];
+                    if (spinButton.UpButton.IsHit(point))
+                    {
+                        _tournamentRulesSetting.ChangeMoveLimitInput(step);
+                        spinHandled = true;
+                        break;
+                    }
+                    if (spinButton.DownButton.IsHit(point))
+                    {
+                        _tournamentRulesSetting.ChangeMoveLimitInput(-step);
+                        spinHandled = true;
+                        break;
+                    }
+                }
+                if (!spinHandled && HeadUpDisplayComponent.Default.PopupNumberUnderline.OkButton.IsHit(point) == true)
+                    _tournamentRulesSetting.CommitMoveLimitInput();
+                else if (!spinHandled && HeadUpDisplayComponent.Default.PopupNumberUnderline.CancelButton.IsHit(point) == true)
+                    _tournamentRulesSetting.CancelMoveLimitInput();
+            }
+            return true;
+        }
+
+        if (_tournamentRulesSetting.IsKomiInputOpen)
+        {
+            if (HeadUpDisplayComponent.Default.PopupNumberUnderline.IsTextBoxHit(point) == true)
+                _tournamentRulesSetting.BeginKomiInputSelection(
+                    HeadUpDisplayComponent.Default.PopupNumberUnderline.GetCaretIndex(_presentationServices!.Stationery, point, _tournamentRulesSetting.KomiInputText), IsShiftDown());
+            else if (HeadUpDisplayComponent.Default.PopupNumberUnderline.StepUpButton?.IsHit(point) == true)
+                _tournamentRulesSetting.ChangeKomiInput(0.5m);
+            else if (HeadUpDisplayComponent.Default.PopupNumberUnderline.StepDownButton?.IsHit(point) == true)
+                _tournamentRulesSetting.ChangeKomiInput(-0.5m);
+            else if (HeadUpDisplayComponent.Default.PopupNumberUnderline.OkButton.IsHit(point) == true)
+                _tournamentRulesSetting.CommitKomiInput();
+            else if (HeadUpDisplayComponent.Default.PopupNumberUnderline.CancelButton.IsHit(point) == true)
+                _tournamentRulesSetting.CancelKomiInput();
+            return true;
+        }
+        if (_activeGtpEngineIntegerOption is not null)
+        {
+            if (HeadUpDisplayComponent.Default.PopupNumberUnderline.IsTextBoxHit(point) == true)
+            {
+                _gtpEngineIntegerOptionTextBox.BeginMouseSelection(
+                    HeadUpDisplayComponent.Default.PopupNumberUnderline.GetCaretIndex(_presentationServices!.Stationery, point, _gtpEngineIntegerOptionTextBox.Text),
+                    IsShiftDown());
+            }
+            else if (HeadUpDisplayComponent.Default.PopupNumberUnderline.OkButton.IsHit(point) == true)
+                CommitGtpEngineIntegerInput();
+            else if (HeadUpDisplayComponent.Default.PopupNumberUnderline.ClearButton.IsHit(point) == true &&
+                     (_activeLocalMatchRandomSeedStone is not null || _activePonnukiRandomSeedRole is not null || _activeCgosRandomSeedStone is not null))
+            {
+                _gtpEngineIntegerOptionTextBox.Begin("");
+                _gtpEngineIntegerInputMessage = "EMPTY: AUTO";
+            }
+            else if (HeadUpDisplayComponent.Default.PopupNumberUnderline.CancelButton.IsHit(point) == true)
+                CancelGtpEngineIntegerInput();
+            return true;
+        }
+        if (_activeGtpEngineStringOption is not null)
+        {
+            if (_presentationServices is not null && TextInputDialog.IsTextBoxHit(point))
+            {
+                _gtpEngineStringOptionTextBox.BeginMouseSelection(
+                    HeadUpDisplayComponent.Default.TextInputDialog.GetCaretIndex(_presentationServices!.Stationery, point, _gtpEngineStringOptionTextBox.Text),
+                    IsShiftDown());
+            }
+            else if (TextInputDialog.IsDefaultButtonHit(point))
+                RestoreGtpEngineStringInputDefault();
+            else if (TextInputDialog.IsOkButtonHit(point))
+                CommitGtpEngineStringInput();
+            else if (TextInputDialog.IsCancelButtonHit(point))
+                CancelGtpEngineStringInput();
+            return true;
+        }
+        return false;
+    }
+
+    private void UpdateCatalogOrderDrag(MouseState mouse, Point point)
+    {
+        if (_session.ActiveWindowId != ActiveWindowId.CatalogOrderEditor)
+            return;
+
+        UpdateCatalogOrderDrag(_session.TournamentRulesOrderEditor, mouse, point);
+        UpdateCatalogOrderDrag(_session.GtpEngineOrderEditor, mouse, point);
+        UpdateCatalogOrderDrag(_session.CgosConnectionOrderEditor, mouse, point);
+        UpdateCatalogOrderDrag(_session.PlayerOrderEditor, mouse, point);
+    }
+
+    private void UpdateCatalogOrderDrag<T>(CatalogOrderEditor<T> editor, MouseState mouse, Point point)
+    {
+        if (!editor.IsOpen || editor.DraggedIndex < 0)
+        {
+            return;
+        }
+
+        if (mouse.LeftButton == ButtonState.Released)
+        {
+            editor.EndDrag();
+            return;
+        }
+
+        if (CatalogOrderPresenter.GetCatalogOrderCardHit(point, editor) is { } index)
+        {
+            editor.DragTo(index);
+        }
+    }
+
+    private bool IsLocalPlayUseKind() =>
+        _session.UseKind is GoAppUseKind.LocalPlay or GoAppUseKind.LocalApps;
+
+    private void RouteBundledPlayRoomTextInput(char character)
+    {
+        if (_isCommentEditorOpen)
+        {
+            _commentTextArea.TryInputCharacter(character);
+            return;
+        }
+        if (_activeGtpEngineIntegerOption is not null)
+        {
+            if (char.IsDigit(character) || (character == '-' && _gtpEngineIntegerOptionTextBox.CaretIndex == 0))
+                _gtpEngineIntegerOptionTextBox.TryInputCharacter(character);
+            return;
+        }
+        if (_activeGtpEngineStringOption is not null)
+        {
+            if (!_gtpEngineStringOptionTextBox.TryInputCharacter(character))
+                _gtpEngineStringInputMessage = $"TEXT IS TOO LONG (MAX {GtpEngineGuiOptionSpec.MaximumTextLength})";
+            return;
+        }
+        if (!IsActive || !_inputArmed) return;
+
+        // モーダル表示中の入力欄を、背後の画面に残った編集状態より優先します。
+        if (_session.IsGtpEngineEditPanelOpen && TryInputGtpEngineEditCharacter(character))
+        {
+            return;
+        }
+
+        if (TryInputPlayerEditCharacter(character)) return;
+
+        if (TryInputClientIdentityProfileEditCharacter(character))
+        {
+            _receivedClientIdentityTextInput = true;
+            return;
+        }
+
+        if (TryInputHumanPlayerNameCharacter(character)) return;
+
+        if (TryInputLocalMatchHandleCharacter(character)) return;
+
+        if (TryInputCgosCredentialCharacter(character)) return;
+
+        if (TryInputCgosConnectionEditCharacter(character))
+        {
+            return;
+        }
+
+        if (TryInputGtpEngineEditCharacter(character))
+        {
+            return;
+        }
+
+        _tournamentRulesSetting.TryInputCharacter(character);
+    }
+
+    private void OnTextCompositionChanged(TextCompositionState composition)
+    {
+        if (_isCommentEditorOpen)
+        {
+            _commentEditorComposition = composition;
+            return;
+        }
+        if (_session.IsPlayerEditPanelOpen && _session.ActivePlayerEditField is not null)
+        {
+            _session.SetPlayerEditComposition(composition);
+            return;
+        }
+        _session.SetPlayerEditComposition(TextCompositionState.Empty);
+        _gtpEngineStringComposition = _activeGtpEngineStringOption is null
+            ? TextCompositionState.Empty
+            : composition;
+    }
+
+    private enum ReviewExitAction { BackToHome, UsePosition }
 }
