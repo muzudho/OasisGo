@@ -2,7 +2,7 @@
 <ItemGroup><ProjectReference Include="$(GameOasisRoot)GameOasis.Shared/GameOasis.Shared.csproj" /></ItemGroup>
 <ItemGroup><EmbeddedResource Include="Defaults/*.json" /></ItemGroup>
 <ItemGroup>
-  <ProjectReference Include="$(GameOasisRoot)KifuwarabeGo2026.GameOasis.Application/KifuwarabeGo2026.GameOasis.Application.csproj" />
+  <ProjectReference Include="$(GameOasisRoot)GameOasis.Application/GameOasis.Application.csproj" />
   <ProjectReference Include="../OasisGo.Connectors.Cgos.Protocol/OasisGo.Connectors.Cgos.Protocol.csproj" />
   <ProjectReference Include="../KifuwarabeGo2026.Reference.MatchRunner.Go/KifuwarabeGo2026.Reference.MatchRunner.Go.csproj" />
 </ItemGroup>

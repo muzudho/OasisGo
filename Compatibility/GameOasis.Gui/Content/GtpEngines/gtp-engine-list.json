@@ -52,8 +52,8 @@
     {
       "displayName": "muzudho-test Copy",
       "defaultCgosLoginName": "",
-      "executablePath": "..\\..\\..\\..\\..\\KifuwarabeGo2026.GameOasis.Gui\\bin\\Debug\\net8.0-windows\\KifuwarabeGo2026.exe",
-      "workingDirectory": "..\\..\\..\\..\\..\\KifuwarabeGo2026.GameOasis.Gui\\bin\\Debug\\net8.0-windows",
+      "executablePath": "..\\..\\..\\..\\..\\GameOasis.Gui\\bin\\Debug\\net8.0-windows\\KifuwarabeGo2026.exe",
+      "workingDirectory": "..\\..\\..\\..\\..\\GameOasis.Gui\\bin\\Debug\\net8.0-windows",
       "arguments": "",
       "enableGtpLog": true,
       "guiOptions": {

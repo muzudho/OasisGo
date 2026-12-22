@@ -5,10 +5,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="$(GameOasisRoot)KifuwarabeGo2026.GameOasis.Concierge/KifuwarabeGo2026.GameOasis.Concierge.csproj" />
+    <ProjectReference Include="$(GameOasisRoot)GameOasis.Concierge/GameOasis.Concierge.csproj" />
     <ProjectReference Include="..\KifuwarabeGo2026.Reference.PlayRoomEngine.Go\KifuwarabeGo2026.Reference.PlayRoomEngine.Go.csproj" />
     <ProjectReference Include="..\KifuwarabeGo2026.Reference.PlayRoomGui.Go\KifuwarabeGo2026.Reference.PlayRoomGui.Go.csproj" />
-    <ProjectReference Include="$(GameOasisRoot)KifuwarabeGo2026.PlayRoomGui.JsonLines/KifuwarabeGo2026.PlayRoomGui.JsonLines.csproj" />
+    <ProjectReference Include="$(GameOasisRoot)GameOasis.PlayRoomGui.JsonLines/GameOasis.PlayRoomGui.JsonLines.csproj" />
     <ProjectReference Include="..\KifuwarabeGo2026.FormalAdapter.Gtp\KifuwarabeGo2026.FormalAdapter.Gtp.csproj" />
     <ProjectReference Include="..\KifuwarabeGo2026.Reference.PlayerEngine.Go.GtpExtensions\KifuwarabeGo2026.Reference.PlayerEngine.Go.GtpExtensions.csproj" />
     <ProjectReference Include="..\KifuwarabeGo2026.FormalAdapter.Sgf\KifuwarabeGo2026.FormalAdapter.Sgf.csproj" />

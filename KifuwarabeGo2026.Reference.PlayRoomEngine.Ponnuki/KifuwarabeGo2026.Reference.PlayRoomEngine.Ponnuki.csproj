@@ -7,6 +7,6 @@
     <AssemblyName>KifuwarabeGo2026.Reference.PlayRoomEngine.Ponnuki</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="$(GameOasisRoot)KifuwarabeGo2026.GameOasis.Contracts/KifuwarabeGo2026.GameOasis.Contracts.csproj" />
+    <ProjectReference Include="$(GameOasisRoot)GameOasis.Contracts/GameOasis.Contracts.csproj" />
   </ItemGroup>
 </Project>

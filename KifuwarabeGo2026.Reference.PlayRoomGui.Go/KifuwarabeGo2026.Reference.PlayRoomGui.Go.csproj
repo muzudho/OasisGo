@@ -5,9 +5,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="$(GameOasisRoot)KifuwarabeGo2026.GameOasis.Contracts/KifuwarabeGo2026.GameOasis.Contracts.csproj" />
+    <ProjectReference Include="$(GameOasisRoot)GameOasis.Contracts/GameOasis.Contracts.csproj" />
     <ProjectReference Include="$(GameOasisRoot)GameOasis.Shared/GameOasis.Shared.csproj" />
     <ProjectReference Include="..\KifuwarabeGo2026.Reference.PlayDomain.Go\KifuwarabeGo2026.Reference.PlayDomain.Go.csproj" />
-    <ProjectReference Include="$(GameOasisRoot)KifuwarabeGo2026.Reference.PlayRoomGui.Common/KifuwarabeGo2026.Reference.PlayRoomGui.Common.csproj" />
+    <ProjectReference Include="$(GameOasisRoot)GameOasis.Reference.PlayRoomGui.Common/GameOasis.Reference.PlayRoomGui.Common.csproj" />
   </ItemGroup>
 </Project>

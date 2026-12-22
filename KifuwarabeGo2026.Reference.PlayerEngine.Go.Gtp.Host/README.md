@@ -217,7 +217,7 @@ kfw-get-option RandomMove
 3. `ExecuteGuiSetOption()` で値を検証・反映する。
 4. `ExecuteGenMove()` などで新しい値の動作を実装する。
 
-GUI側では、`KifuwarabeGo2026.GameOasis.Gui/Application/GtpEngineGuiOptions.cs` の `RandomMoveValues` に同じ文字列を追加します。エンジンの `vars` とGUIの候補配列で、文字列と大文字・小文字を一致させてください。
+GUI側では、`GameOasis.Gui/Application/GtpEngineGuiOptions.cs` の `RandomMoveValues` に同じ文字列を追加します。エンジンの `vars` とGUIの候補配列で、文字列と大文字・小文字を一致させてください。
 
 候補選択画面は1ページ4件で、候補数に応じてページ数を自動計算します。候補が20件なら5ページ表示になります。
 
@@ -241,11 +241,11 @@ GUI側では、`KifuwarabeGo2026.GameOasis.Gui/Application/GtpEngineGuiOptions.c
 
 | ファイル | 役割 |
 |---|---|
-| `KifuwarabeGo2026.GameOasis.Gui/Application/GtpEngineGuiOptions.cs` | 既知オプションのIDと候補値 |
-| `KifuwarabeGo2026.GameOasis.Gui/Application/GoAppSession.cs` | 編集中の値、選択、ページ状態 |
-| `KifuwarabeGo2026.GameOasis.Gui/Presentation/Local/Resting/EngineSelect/GoScreenRenderer.GtpEngine.cs` | オプション画面とcombo選択画面 |
-| `KifuwarabeGo2026.GameOasis.Gui/Game1.cs` | マウス入力処理 |
-| `KifuwarabeGo2026.GameOasis.Gui/Gtp/GtpEngineClient.cs` | 起動時の定義取得、検証、値送信 |
+| `GameOasis.Gui/Application/GtpEngineGuiOptions.cs` | 既知オプションのIDと候補値 |
+| `GameOasis.Gui/Application/GoAppSession.cs` | 編集中の値、選択、ページ状態 |
+| `GameOasis.Gui/Presentation/Local/Resting/EngineSelect/GoScreenRenderer.GtpEngine.cs` | オプション画面とcombo選択画面 |
+| `GameOasis.Gui/Game1.cs` | マウス入力処理 |
+| `GameOasis.Gui/Gtp/GtpEngineClient.cs` | 起動時の定義取得、検証、値送信 |
 
 親のエンジンオプション画面とcombo選択画面にはページャーがあり、どちらも項目数からページ数を計算する構造です。
 

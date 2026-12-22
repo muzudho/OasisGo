@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="$(GameOasisRoot)KifuwarabeGo2026.PlayRoomEngine.JsonLines/KifuwarabeGo2026.PlayRoomEngine.JsonLines.csproj" />
+    <ProjectReference Include="$(GameOasisRoot)GameOasis.PlayRoomEngine.JsonLines/GameOasis.PlayRoomEngine.JsonLines.csproj" />
     <ProjectReference Include="..\KifuwarabeGo2026.Reference.PlayRoomEngine.Ponnuki\KifuwarabeGo2026.Reference.PlayRoomEngine.Ponnuki.csproj" />
   </ItemGroup>
   <ItemGroup>
