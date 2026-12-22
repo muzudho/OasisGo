@@ -345,14 +345,14 @@ public partial class Game1
             return;
         }
 
-        if (_presentationServices is null || _previousMouse.LeftButton != ButtonState.Pressed || !CanUpdateTextBoxMouseDrag()) return;
+        if (_goPresentationServices is null || _previousMouse.LeftButton != ButtonState.Pressed || !CanUpdateTextBoxMouseDrag()) return;
 
         if (_activeGtpEngineIntegerOption is not null)
         {
             if (_gtpEngineIntegerOptionTextBox.IsMouseSelecting)
             {
                 _gtpEngineIntegerOptionTextBox.UpdateMouseSelection(
-                    HeadUpDisplayComponent.Default.PopupNumberUnderline.GetCaretIndex(_presentationServices.Stationery, point, _gtpEngineIntegerOptionTextBox.Text));
+                    HeadUpDisplayComponent.Default.PopupNumberUnderline.GetCaretIndex(_goPresentationServices.Stationery, point, _gtpEngineIntegerOptionTextBox.Text));
             }
             return;
         }
@@ -361,7 +361,7 @@ public partial class Game1
             if (_gtpEngineStringOptionTextBox.IsMouseSelecting)
             {
                 _gtpEngineStringOptionTextBox.UpdateMouseSelection(
-                    HeadUpDisplayComponent.Default.TextInputDialog.GetCaretIndex(_presentationServices.Stationery, point, _gtpEngineStringOptionTextBox.Text));
+                    HeadUpDisplayComponent.Default.TextInputDialog.GetCaretIndex(_goPresentationServices.Stationery, point, _gtpEngineStringOptionTextBox.Text));
             }
             return;
         }
@@ -369,7 +369,7 @@ public partial class Game1
             _session.ActiveCgosConnectionEditField is { } connectionField)
         {
             _cgosConnectionEditTextBox.UpdateMouseSelection(
-                _presentationServices.Presentation.GetCgosConnectionEditPanelCaretIndex(point, connectionField, _cgosConnectionEditTextBox.Text));
+                _goPresentationServices.Presentation.GetCgosConnectionEditPanelCaretIndex(point, connectionField, _cgosConnectionEditTextBox.Text));
             SyncCgosConnectionEditField(connectionField);
         }
         else if (_cgosCredentialTextBox.IsMouseSelecting &&
@@ -377,7 +377,7 @@ public partial class Game1
                  _session.ActiveCgosCredentialField is { } credentialField)
         {
             _cgosCredentialTextBox.UpdateMouseSelection(
-                _presentationServices.Presentation.GetCgosCredentialCaretIndex(point, credentialStone, credentialField, _cgosCredentialTextBox.Text));
+                _goPresentationServices.Presentation.GetCgosCredentialCaretIndex(point, credentialStone, credentialField, _cgosCredentialTextBox.Text));
             _session.SetCgosCredential(credentialStone, credentialField, _cgosCredentialTextBox.Text, _cgosCredentialTextBox.CaretIndex);
             SyncCgosCredentialSelection();
         }
@@ -385,7 +385,7 @@ public partial class Game1
                  _session.ActiveHumanPlayerNameStone is { } humanStone)
         {
             _humanPlayerNameTextBox.UpdateMouseSelection(
-                LocalMatchScreen.Default.GetHumanPlayerNameCaretIndex(_presentationServices.Stationery, point, humanStone, _humanPlayerNameTextBox.Text, _session.UseKind == GoAppUseKind.LocalApps));
+                LocalMatchScreen.Default.GetHumanPlayerNameCaretIndex(_goPresentationServices.Stationery, point, humanStone, _humanPlayerNameTextBox.Text, _session.UseKind == GoAppUseKind.LocalApps));
             _session.SetHumanPlayerNameDraft(_humanPlayerNameTextBox.Text, _humanPlayerNameTextBox.CaretIndex);
             _session.SetHumanPlayerNameSelection(_humanPlayerNameTextBox.SelectionStart, _humanPlayerNameTextBox.SelectionLength);
         }
@@ -393,7 +393,7 @@ public partial class Game1
                  _session.ActiveLocalMatchHandleStone is { } localHandleStone)
         {
             _localMatchHandleTextBox.UpdateMouseSelection(
-                EntryProfilesPresenter.Default.GetLocalMatchHandleCaretIndex(_presentationServices.Stationery, point, localHandleStone, _localMatchHandleTextBox.Text, _session.UseKind == GoAppUseKind.LocalApps));
+                EntryProfilesPresenter.Default.GetLocalMatchHandleCaretIndex(_goPresentationServices.Stationery, point, localHandleStone, _localMatchHandleTextBox.Text, _session.UseKind == GoAppUseKind.LocalApps));
             _session.SetLocalMatchHandleDraft(
                 _localMatchHandleTextBox.Text,
                 _localMatchHandleTextBox.CaretIndex,
@@ -406,13 +406,13 @@ public partial class Game1
                 EntryProfileEditField.ClientIdentityPassword or
                 EntryProfileEditField.ClientIdentityComment
                 ? EditEntryProfile.Default.GetClientIdentityCaretIndex(
-                    _presentationServices.Stationery,
+                    _goPresentationServices.Stationery,
                     point,
                     _session.ClientIdentityProfileEditIndex,
                     playerField,
                     _playerEditTextBox.Text)
                 : EditEntryProfile.Default.GetCaretIndex(
-                    _presentationServices.Stationery,
+                    _goPresentationServices.Stationery,
                     point,
                     playerField,
                     _playerEditTextBox.Text);
@@ -422,21 +422,21 @@ public partial class Game1
         else if (_targetProfileEditTextBox.IsMouseSelecting && _session.ActiveClientIdentityProfileEditField is { } targetField)
         {
             _targetProfileEditTextBox.UpdateMouseSelection(
-                EntryProfilesPresenter.Default.GetClientIdentityProfileEditCaretIndex(_presentationServices.Stationery, point, _session.ClientIdentityProfileEditIndex, targetField, _targetProfileEditTextBox.Text, false));
+                EntryProfilesPresenter.Default.GetClientIdentityProfileEditCaretIndex(_goPresentationServices.Stationery, point, _session.ClientIdentityProfileEditIndex, targetField, _targetProfileEditTextBox.Text, false));
             SyncClientIdentityProfileEditField(targetField);
         }
         else if (_gtpEngineEditTextBox.IsMouseSelecting &&
                  _session.ActiveGtpEngineEditField is { } engineField)
         {
             _gtpEngineEditTextBox.UpdateMouseSelection(
-            _presentationServices.Presentation.GetGtpEngineEditPanelCaretIndex(point, engineField, _gtpEngineEditTextBox.Text));
+            _goPresentationServices.Presentation.GetGtpEngineEditPanelCaretIndex(point, engineField, _gtpEngineEditTextBox.Text));
             SyncGtpEngineEditField(engineField);
         }
 
         _tournamentRulesSetting.UpdateMouseSelection(
             point,
-            (caretPoint, text) => TournamentRuleRenderer.GetDisplayNameCaretIndex(_presentationServices.Stationery, caretPoint, text),
-            (caretPoint, field, text) => TournamentRuleEditorLayout.GetNumericCaretIndex(caretPoint, field, text, _presentationServices.Stationery.GetTextCaretIndex));
+            (caretPoint, text) => TournamentRuleRenderer.GetDisplayNameCaretIndex(_goPresentationServices.Stationery, caretPoint, text),
+            (caretPoint, field, text) => TournamentRuleEditorLayout.GetNumericCaretIndex(caretPoint, field, text, _goPresentationServices.Stationery.GetTextCaretIndex));
     }
 
     private static bool IsShiftDown()
@@ -460,7 +460,7 @@ public partial class Game1
         var text = _session.ActiveHumanPlayerNameStone == stone
             ? _humanPlayerNameTextBox.Text
             : _session.GetHumanPlayerName(stone);
-        var caretIndex = _presentationServices is null ? text.Length : LocalMatchScreen.Default.GetHumanPlayerNameCaretIndex(_presentationServices.Stationery, point, stone, text, _session.UseKind == GoAppUseKind.LocalApps);
+        var caretIndex = _goPresentationServices is null ? text.Length : LocalMatchScreen.Default.GetHumanPlayerNameCaretIndex(_goPresentationServices.Stationery, point, stone, text, _session.UseKind == GoAppUseKind.LocalApps);
         if (_session.ActiveHumanPlayerNameStone == stone)
         {
             _humanPlayerNameTextBox.BeginMouseSelection(caretIndex, IsShiftDown());
@@ -534,9 +534,9 @@ public partial class Game1
         var text = _session.ActivePlayerEditField == field
             ? _playerEditTextBox.Text
             : _session.GetPlayerEditFieldText(field);
-        var caretIndex = _presentationServices is null ? text.Length : field is EntryProfileEditField.ClientIdentityHandle or EntryProfileEditField.ClientIdentityPassword or EntryProfileEditField.ClientIdentityComment
-            ? EditEntryProfile.Default.GetClientIdentityCaretIndex(_presentationServices.Stationery, point, _session.ClientIdentityProfileEditIndex, field, text)
-            : EditEntryProfile.Default.GetCaretIndex(_presentationServices.Stationery, point, field, text);
+        var caretIndex = _goPresentationServices is null ? text.Length : field is EntryProfileEditField.ClientIdentityHandle or EntryProfileEditField.ClientIdentityPassword or EntryProfileEditField.ClientIdentityComment
+            ? EditEntryProfile.Default.GetClientIdentityCaretIndex(_goPresentationServices.Stationery, point, _session.ClientIdentityProfileEditIndex, field, text)
+            : EditEntryProfile.Default.GetCaretIndex(_goPresentationServices.Stationery, point, field, text);
         if (_session.ActivePlayerEditField == field)
         {
             _playerEditTextBox.BeginMouseSelection(caretIndex, IsShiftDown());
@@ -614,7 +614,7 @@ public partial class Game1
         var text = _session.ActiveClientIdentityProfileEditField == field
             ? _targetProfileEditTextBox.Text
             : _session.GetClientIdentityProfileEditField(field);
-        var caretIndex = _presentationServices is null ? text.Length : EntryProfilesPresenter.Default.GetClientIdentityProfileEditCaretIndex(_presentationServices.Stationery, point, _session.ClientIdentityProfileEditIndex, field, text, false);
+        var caretIndex = _goPresentationServices is null ? text.Length : EntryProfilesPresenter.Default.GetClientIdentityProfileEditCaretIndex(_goPresentationServices.Stationery, point, _session.ClientIdentityProfileEditIndex, field, text, false);
         if (_session.ActiveClientIdentityProfileEditField == field)
         {
             _targetProfileEditTextBox.BeginMouseSelection(caretIndex, IsShiftDown());
@@ -969,12 +969,12 @@ public partial class Game1
             EndHumanPlayerNameEdit(commit: true);
         var handledByGtpEngineEditPanel = isPlayerSelectionIntermission && !isBoardEditing && TryHandleGtpEngineEditPanelClick(point);
         var handledByGtpEngineSelectionDialog = !handledByGtpEngineEditPanel && isPlayerSelectionIntermission && !isBoardEditing && TryHandleGtpEngineSelectionDialogClick(point);
-        Func<Point, string, int>? getDisplayNameCaretIndex = _presentationServices is null
+        Func<Point, string, int>? getDisplayNameCaretIndex = _goPresentationServices is null
             ? null
-            : (caretPoint, text) => TournamentRuleRenderer.GetDisplayNameCaretIndex(_presentationServices.Stationery, caretPoint, text);
-        Func<Point, TournamentRulesNumericField, string, int>? getNumericCaretIndex = _presentationServices is null
+            : (caretPoint, text) => TournamentRuleRenderer.GetDisplayNameCaretIndex(_goPresentationServices.Stationery, caretPoint, text);
+        Func<Point, TournamentRulesNumericField, string, int>? getNumericCaretIndex = _goPresentationServices is null
             ? null
-            : (caretPoint, field, text) => TournamentRuleEditorLayout.GetNumericCaretIndex(caretPoint, field, text, _presentationServices.Stationery.GetTextCaretIndex);
+            : (caretPoint, field, text) => TournamentRuleEditorLayout.GetNumericCaretIndex(caretPoint, field, text, _goPresentationServices.Stationery.GetTextCaretIndex);
         var handledByTournamentRulesSetting = !handledByGtpEngineEditPanel &&
             !handledByGtpEngineSelectionDialog &&
             isSetupMode &&
@@ -1271,8 +1271,8 @@ public partial class Game1
             case ActiveWindowId.TournamentRulesEdit:
                 return _tournamentRulesSetting.TryHandleMouseClick(
                     point,
-                    _presentationServices is null ? null : (caretPoint, text) => TournamentRuleRenderer.GetDisplayNameCaretIndex(_presentationServices.Stationery, caretPoint, text),
-                    _presentationServices is null ? null : (caretPoint, field, text) => TournamentRuleEditorLayout.GetNumericCaretIndex(caretPoint, field, text, _presentationServices.Stationery.GetTextCaretIndex));
+                    _goPresentationServices is null ? null : (caretPoint, text) => TournamentRuleRenderer.GetDisplayNameCaretIndex(_goPresentationServices.Stationery, caretPoint, text),
+                    _goPresentationServices is null ? null : (caretPoint, field, text) => TournamentRuleEditorLayout.GetNumericCaretIndex(caretPoint, field, text, _goPresentationServices.Stationery.GetTextCaretIndex));
             case ActiveWindowId.TournamentRulesDeleteConfirmation:
                 return _tournamentRulesSetting.TryHandleMouseClick(point);
             case ActiveWindowId.CgosAdminPlayerSelection:
@@ -1309,10 +1309,10 @@ public partial class Game1
             if (_previousMouse.LeftButton == ButtonState.Released && mouse.LeftButton == ButtonState.Pressed)
             {
                 commentDialog.SetHasChanges(_commentTextArea.Text != _commentEditorInitialText);
-                if (commentDialog.IsTextBoxHit(point) && _presentationServices is not null)
+                if (commentDialog.IsTextBoxHit(point) && _goPresentationServices is not null)
                 {
                     _commentTextArea.BeginMouseSelection(
-                        commentDialog.GetCaretIndex(_presentationServices.Stationery, point, _commentTextArea.Text),
+                        commentDialog.GetCaretIndex(_goPresentationServices.Stationery, point, _commentTextArea.Text),
                         IsShiftDown());
                 }
                 else if (commentDialog.ApplyButton.IsHit(point))
@@ -1327,10 +1327,10 @@ public partial class Game1
                 }
             }
             else if (mouse.LeftButton == ButtonState.Pressed && _previousMouse.LeftButton == ButtonState.Pressed &&
-                     _commentTextArea.IsMouseSelecting && _presentationServices is not null)
+                     _commentTextArea.IsMouseSelecting && _goPresentationServices is not null)
             {
                 _commentTextArea.UpdateMouseSelection(
-                    commentDialog.GetCaretIndex(_presentationServices.Stationery, point, _commentTextArea.Text));
+                    commentDialog.GetCaretIndex(_goPresentationServices.Stationery, point, _commentTextArea.Text));
             }
             else if (mouse.LeftButton == ButtonState.Released)
             {
@@ -1391,11 +1391,11 @@ public partial class Game1
         {
             if (HeadUpDisplayComponent.Default.PopupTimeUnderline.IsTextBoxHit(point, out var part) == true)
                 _tournamentRulesSetting.BeginTimeInputSelection(part,
-                    HeadUpDisplayComponent.Default.PopupTimeUnderline.GetCaretIndex(_presentationServices!.Stationery, part, point, _tournamentRulesSetting.TimeInputTexts[part]));
+                    HeadUpDisplayComponent.Default.PopupTimeUnderline.GetCaretIndex(_goPresentationServices!.Stationery, part, point, _tournamentRulesSetting.TimeInputTexts[part]));
             else
             {
                 var spinHandled = false;
-                if (_presentationServices is not null)
+                if (_goPresentationServices is not null)
                 {
                     for (var index = 0; index < 3; index++)
                     {
@@ -1417,7 +1417,7 @@ public partial class Game1
         {
             if (HeadUpDisplayComponent.Default.PopupNumberUnderline.IsTextBoxHit(point) == true)
                 _tournamentRulesSetting.BeginMoveLimitInputSelection(
-                    HeadUpDisplayComponent.Default.PopupNumberUnderline.GetCaretIndex(_presentationServices!.Stationery, point, _tournamentRulesSetting.MoveLimitInputText), IsShiftDown());
+                    HeadUpDisplayComponent.Default.PopupNumberUnderline.GetCaretIndex(_goPresentationServices!.Stationery, point, _tournamentRulesSetting.MoveLimitInputText), IsShiftDown());
             else
             {
                 var spinHandled = false;
@@ -1451,7 +1451,7 @@ public partial class Game1
         {
             if (HeadUpDisplayComponent.Default.PopupNumberUnderline.IsTextBoxHit(point) == true)
                 _tournamentRulesSetting.BeginKomiInputSelection(
-                    HeadUpDisplayComponent.Default.PopupNumberUnderline.GetCaretIndex(_presentationServices!.Stationery, point, _tournamentRulesSetting.KomiInputText), IsShiftDown());
+                    HeadUpDisplayComponent.Default.PopupNumberUnderline.GetCaretIndex(_goPresentationServices!.Stationery, point, _tournamentRulesSetting.KomiInputText), IsShiftDown());
             else if (HeadUpDisplayComponent.Default.PopupNumberUnderline.StepUpButton?.IsHit(point) == true)
                 _tournamentRulesSetting.ChangeKomiInput(0.5m);
             else if (HeadUpDisplayComponent.Default.PopupNumberUnderline.StepDownButton?.IsHit(point) == true)
@@ -1467,7 +1467,7 @@ public partial class Game1
             if (HeadUpDisplayComponent.Default.PopupNumberUnderline.IsTextBoxHit(point) == true)
             {
                 _gtpEngineIntegerOptionTextBox.BeginMouseSelection(
-                    HeadUpDisplayComponent.Default.PopupNumberUnderline.GetCaretIndex(_presentationServices!.Stationery, point, _gtpEngineIntegerOptionTextBox.Text),
+                    HeadUpDisplayComponent.Default.PopupNumberUnderline.GetCaretIndex(_goPresentationServices!.Stationery, point, _gtpEngineIntegerOptionTextBox.Text),
                     IsShiftDown());
             }
             else if (HeadUpDisplayComponent.Default.PopupNumberUnderline.OkButton.IsHit(point) == true)
@@ -1484,10 +1484,10 @@ public partial class Game1
         }
         if (_activeGtpEngineStringOption is not null)
         {
-            if (_presentationServices is not null && TextInputDialog.IsTextBoxHit(point))
+            if (_goPresentationServices is not null && TextInputDialog.IsTextBoxHit(point))
             {
                 _gtpEngineStringOptionTextBox.BeginMouseSelection(
-                    HeadUpDisplayComponent.Default.TextInputDialog.GetCaretIndex(_presentationServices!.Stationery, point, _gtpEngineStringOptionTextBox.Text),
+                    HeadUpDisplayComponent.Default.TextInputDialog.GetCaretIndex(_goPresentationServices!.Stationery, point, _gtpEngineStringOptionTextBox.Text),
                     IsShiftDown());
             }
             else if (TextInputDialog.IsDefaultButtonHit(point))

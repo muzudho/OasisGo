@@ -75,9 +75,9 @@ using KifuwarabeGo2026.Reference.PlayRoomGui.Go;
 
 public partial class Game1
 {
-    private void DrawGoBoardLensBanner()
+    partial void DrawBundledBoardAnnotations()
     {
-        if (_presentationServices is null) return;
+        if (_goPresentationServices is null) return;
         var boardLensBannerAge = _inputClockSeconds - _boardLensBannerStartedAt;
         if (boardLensBannerAge >= 0d && _session.IsRenParseDisplayEnabled)
         {
@@ -87,7 +87,7 @@ public partial class Game1
                 BoardLensBannerCompactDurationSeconds,
                 0d,
                 1d);
-            BoardLensBanner.Draw(_presentationServices.Stationery,
+            BoardLensBanner.Draw(_goPresentationServices.Stationery,
                 _session.BoardLensDisplayName,
                 _session.BoardLensAlias,
                 _session.BoardLensGuide,
@@ -100,7 +100,7 @@ public partial class Game1
                 (BoardLensBannerDurationSeconds - boardLensBannerAge) / 0.35d,
                 0d,
                 1d);
-            BoardLensBanner.Draw(_presentationServices.Stationery,
+            BoardLensBanner.Draw(_goPresentationServices.Stationery,
                 _session.BoardLensDisplayName,
                 _session.BoardLensAlias,
                 _session.BoardLensGuide,

@@ -30,12 +30,12 @@ public sealed class BoardRenderer : IDisposable
     private KfwStationeryDrawingTools _drawingContext = null!;
 
     public BoardRenderer(BoardLensModel boardLensModel, SpriteBatch spriteBatch, SpriteFont font,
-        SpriteFont boardCoordinateFont, Texture2D softCircle, GraphicsDevice graphicsDevice)
+        SpriteFont boardCoordinateFont, Texture2D softCircle, GraphicsDevice graphicsDevice, RoundPlayerTokenRenderer? tokens = null)
     {
         _boardLensModel = boardLensModel;
         _spriteBatch = spriteBatch;
         _font = font;
-        _primitiveRenderer = new GoBoardPrimitiveRenderer(font, boardCoordinateFont, softCircle, graphicsDevice);
+        _primitiveRenderer = new GoBoardPrimitiveRenderer(font, boardCoordinateFont, softCircle, graphicsDevice, tokens);
     }
 
     public void Dispose()

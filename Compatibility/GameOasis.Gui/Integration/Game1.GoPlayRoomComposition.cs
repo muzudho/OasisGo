@@ -80,8 +80,13 @@ public partial class Game1
 
     private bool IsBundledPlayRoomOpen => _session.UseKind is not null;
 
-    private void InitializeBundledPresentation() =>
-        _presentationServices = GoPresentationFactory.Create(GraphicsDevice, Content, _textRasterizer, () => CgosUi);
+    partial void InitializeBundledPresentation(LobbyPresentationServices lobby)
+    {
+        _goPresentationServices = GoPresentationFactory.Create(lobby, GraphicsDevice, Content, _textRasterizer, () => CgosUi);
+        var presentation = _goPresentationServices.Presentation;
+        _playSpaceBoardPresentations.Add(new(GameOasisOfficialNames.Go), presentation);
+        _playSpaceBoardPresentations.Add(new(GameOasisOfficialNames.Ponnuki), presentation);
+    }
 
     private Point GetBundledBackgroundMousePosition(Point mouse) =>
         _activeGtpEngineIntegerOption is not null || _activeGtpEngineStringOption is not null
@@ -106,8 +111,8 @@ public partial class Game1
 
     private bool TryDrawBundledTournamentSelector(Point mouse)
     {
-        if (_tournamentRuleSelector is not { } selector || _presentationServices is null) return false;
-        selector.Draw(_presentationServices.Stationery, mouse, _presentationServices.Stationery.DrawBackground);
+        if (_tournamentRuleSelector is not { } selector || _goPresentationServices is null) return false;
+        selector.Draw(_goPresentationServices.Stationery, mouse, _goPresentationServices.Stationery.DrawBackground);
         return true;
     }
 
@@ -115,7 +120,7 @@ public partial class Game1
     {
         if (_tournamentRuleSelector is not { } selector) return false;
         if (_previousMouse.LeftButton == ButtonState.Released && mouse.LeftButton == ButtonState.Pressed)
-            selector.Click(point, _presentationServices!.Stationery);
+            selector.Click(point, _goPresentationServices!.Stationery);
         return true;
     }
 
@@ -126,12 +131,19 @@ public partial class Game1
         return true;
     }
 
-    private void DrawBundledLobbyTitle(Point mouse)
+    partial void DrawBundledLobbyProviderSelection(Point mousePoint) =>
+        _goPresentationServices?.Presentation.DrawLobbyProviderSelection(_session, mousePoint, _appProviderTabIndex, false);
+
+    partial void DrawBundledLobbyEditorOverlays(Point mousePoint) =>
+        _goPresentationServices?.Presentation.DrawLobbyEditorOverlays(_session, mousePoint);
+
+    private readonly KifuwarabeGo2026.GameOasis.Gui.Presentation.Shared.TitleBackground.TitleGoEquipment _titleGoEquipment = new();
+
+    partial void DrawBundledLobbyDecoration(ScreenCanvas canvas)
     {
-        _presentationServices!.Presentation.DrawTitle(_session, mouse,
-            LobbyScreenPresenter.Create(_lobbyInput.CurrentPage,
-                _gameOasisComposition?.Client.State.PlaySpaces ?? [], _lobbyInput.Home),
-            _appProviderTabIndex, false);
+        if (_lobbyInput.CurrentPage is LobbyPage.CaptureGame or LobbyPage.Tsumego or LobbyPage.NextMove)
+            _titleGoEquipment.Draw(
+                new(canvas.DrawEllipseWire, canvas.DrawCircumscribedCircleArc));
     }
 
     private bool HideBreadcrumbForBundledPlayRoom(Point mouse) =>
@@ -140,7 +152,12 @@ public partial class Game1
 
     private void MarkBundledPlayRoomFrameDrawn() => _playingScene.MarkFrameDrawn();
 
-    private void DisposeBundledPlayRoom() => _playingScene.Dispose();
+    private void DisposeBundledPlayRoom()
+    {
+        _playingScene.Dispose();
+        _goPresentationServices?.Dispose();
+        _goPresentationServices = null;
+    }
 
     private void AttachBundledPlayRoomBridges()
     {
@@ -259,7 +276,7 @@ public partial class Game1
     private readonly TournamentRulesSetting _tournamentRulesSetting;
     private readonly PlayingScene _playingScene;
     private GoAppSession? _variationSession;
-    private GoPresentationServices? _presentationServices;
+    private GoPresentationServices? _goPresentationServices;
     private KeyboardState _previousGtpEngineKeyboard;
     private readonly TextBoxController _gtpEngineEditTextBox = new(520);
     private readonly TextBoxController _gtpEngineIntegerOptionTextBox = new(11);
@@ -314,67 +331,52 @@ public partial class Game1
         return (tournamentRulesSetting, playingScene, playRoomInstaller);
     }
 
-    private StickyNoteScreenId GetStickyNoteScreen()
+    partial void ResolveBundledStickyNoteScreen(ref StickyNoteScreenId? screen)
     {
-        if (_isApplicationSettingsOpen && _applicationSettingsPage == ApplicationSettingsPage.RecordFolders)
-            return StickyNoteScreenId.RecordFolders;
         if (_session.IsGtpEngineSelectionDialogOpen)
-            return StickyNoteScreenId.GtpEngineSelection;
-        if (_session.IsTournamentRulesSelectionDialogOpen)
-            return StickyNoteScreenId.TournamentRulesSelection;
-        if (_session.IsQuickClientIdentitySelectionPanelOpen)
-            return StickyNoteScreenId.QuickClientIdentitySelection;
-        if (_session.IsGtpEngineEditPanelOpen)
-            return StickyNoteScreenId.GtpEngineEdit;
-        if (_session.IsClientIdentityProfileSelectionPanelOpen)
-            return StickyNoteScreenId.ClientIdentitySelection;
-        if (_session.IsClientIdentityProfileEditPanelOpen)
-            return StickyNoteScreenId.ClientIdentityEdit;
-        if (_session.IsPlayerEditPanelOpen)
-            return StickyNoteScreenId.EntryProfileEdit;
-        if (_session.UseKind == GoAppUseKind.CgosClient &&
-            _session.CgosConnectionFlowKind == CgosConnectionFlowKind.ConnectionStart)
-            return StickyNoteScreenId.CgosConnection;
-
-        if (_session.UseKind is not null || _isApplicationSettingsOpen)
-            return StickyNoteScreenId.Unknown;
-
-        return _lobbyInput.CurrentPage switch
-        {
-            LobbyPage.Home => StickyNoteScreenId.TitleHome,
-            LobbyPage.CaptureGame => StickyNoteScreenId.TitlePonnukiProviderSelection,
-            _ => StickyNoteScreenId.Unknown,
-        };
+            screen = StickyNoteScreenId.GtpEngineSelection;
+        else if (_session.IsTournamentRulesSelectionDialogOpen)
+            screen = StickyNoteScreenId.TournamentRulesSelection;
+        else if (_session.IsQuickClientIdentitySelectionPanelOpen)
+            screen = StickyNoteScreenId.QuickClientIdentitySelection;
+        else if (_session.IsGtpEngineEditPanelOpen)
+            screen = StickyNoteScreenId.GtpEngineEdit;
+        else if (_session.IsClientIdentityProfileSelectionPanelOpen)
+            screen = StickyNoteScreenId.ClientIdentitySelection;
+        else if (_session.IsClientIdentityProfileEditPanelOpen)
+            screen = StickyNoteScreenId.ClientIdentityEdit;
+        else if (_session.IsPlayerEditPanelOpen)
+            screen = StickyNoteScreenId.EntryProfileEdit;
+        else if (_session.UseKind == GoAppUseKind.CgosClient &&
+                 _session.CgosConnectionFlowKind == CgosConnectionFlowKind.ConnectionStart)
+            screen = StickyNoteScreenId.CgosConnection;
+        else if (_session.UseKind is not null)
+            screen = StickyNoteScreenId.Unknown;
+        else if (!_isApplicationSettingsOpen && _lobbyInput.CurrentPage == LobbyPage.CaptureGame)
+            screen = StickyNoteScreenId.TitlePonnukiProviderSelection;
     }
 
-    private string GetScreenBreadcrumb()
+    partial void ResolveBundledPriorityBreadcrumb(ref string? breadcrumb)
     {
-        if(_tournamentRuleSelector is { } tournamentSelector)return "LOBBY  >  TOURNAMENT RULES"+(tournamentSelector.Session.IsEditing ? "  >  PROPERTIES" : "");
-        if(_gameServerSelector is { } selector)return "LOBBY  >  GAME SERVERS  >  "+selector.Session.Catalog.Definition.Title+(selector.Session.IsEditing ? "  >  PROPERTIES" : "");
-        if (_isConnectionsOpen) return "LOBBY  >  CONNECTIONS";
-        if (IsConnectorModuleOpen)
-            return ActiveConnectorModule!.Breadcrumb;
+        if (_tournamentRuleSelector is { } selector)
+            breadcrumb = "LOBBY  >  TOURNAMENT RULES" + (selector.Session.IsEditing ? "  >  PROPERTIES" : "");
+    }
 
-        if (_isApplicationSettingsOpen)
-            return "LOBBY  >  SETTINGS";
-
-        if (_gameOasisComposition?.PlayingBridge.Board is not null)
-            return "PLAY ROOM  >  GAME OASIS";
-
+    partial void ResolveBundledPlayRoomBreadcrumb(ref string? breadcrumb)
+    {
         if (_session.UseKind is null)
         {
-            return _lobbyInput.CurrentPage switch
+            breadcrumb = _lobbyInput.CurrentPage switch
             {
-                LobbyPage.Home => "LOBBY",
-                LobbyPage.GameOasis => "LOBBY  >  GAME OASIS  >  PLAY ROOM SELECT",
                 LobbyPage.CaptureGame => "LOBBY  >  CASUAL APPS  >  PONNUKI",
                 LobbyPage.Tsumego => "LOBBY  >  CASUAL APPS  >  TSUMEGO",
                 LobbyPage.NextMove => "LOBBY  >  CASUAL APPS  >  NEXT MOVE",
-                _ => "LOBBY",
+                _ => null,
             };
+            return;
         }
 
-        var breadcrumb = _session.UseKind switch
+        breadcrumb = _session.UseKind switch
         {
             GoAppUseKind.LocalPlay => GetLocalPlayBreadcrumb(),
             GoAppUseKind.LocalApps => GetLocalAppsBreadcrumb(),
@@ -394,8 +396,6 @@ public partial class Game1
             breadcrumb += "  >  TOURNAMENT RULE EDIT";
         else if (_session.IsTournamentRulesDeleteConfirmationOpen)
             breadcrumb += "  >  TOURNAMENT RULE DELETE";
-
-        return breadcrumb;
     }
 
     private void UpdateBundledPlayRoomFrame(KeyboardState keyboard, GameTime gameTime, bool acceptsInput)
@@ -472,9 +472,9 @@ public partial class Game1
     {
         if (_variationSession is not null)
         {
-            if (_presentationServices is not null)
+            if (_goPresentationServices is not null)
             {
-                _presentationServices.Presentation.Draw(
+                _goPresentationServices.Presentation.Draw(
                     _variationSession,
                     backgroundMousePosition,
                     CreateLiveBoardPreview());
@@ -482,9 +482,9 @@ public partial class Game1
         }
         else if (!TryDrawCgosScreen(backgroundMousePosition))
         {
-            if (_presentationServices is not null)
+            if (_goPresentationServices is not null)
             {
-                _presentationServices.Presentation.Draw(
+                _goPresentationServices.Presentation.Draw(
                     _session,
                     backgroundMousePosition,
                     initialPositionConcierge: _playingScene.InitialPositionConciergeView);
@@ -494,8 +494,8 @@ public partial class Game1
 
     private void DrawBundledPlayRoomOverlays(Point backgroundMousePosition)
     {
-        if (_presentationServices is not null && _activeGtpEngineIntegerOption is { } integerOption)
-            HeadUpDisplayComponent.Default.PopupNumberUnderline.Draw(_presentationServices.Stationery,
+        if (_goPresentationServices is not null && _activeGtpEngineIntegerOption is { } integerOption)
+            HeadUpDisplayComponent.Default.PopupNumberUnderline.Draw(_goPresentationServices.Stationery,
                 backgroundMousePosition,
                 integerOption.Label,
                 _gtpEngineIntegerOptionTextBox.Text,
@@ -510,8 +510,8 @@ public partial class Game1
                     ShowClearButton: IsEditingRandomSeed));
 
         // ［大会ルール設定　＞　コミ］
-        if (_presentationServices is not null && _tournamentRulesSetting.IsMoveLimitInputOpen)
-            HeadUpDisplayComponent.Default.PopupNumberUnderline.Draw(_presentationServices.Stationery,
+        if (_goPresentationServices is not null && _tournamentRulesSetting.IsMoveLimitInputOpen)
+            HeadUpDisplayComponent.Default.PopupNumberUnderline.Draw(_goPresentationServices.Stationery,
                 backgroundMousePosition,
                 "MOVES",
                 _tournamentRulesSetting.MoveLimitInputText,
@@ -527,16 +527,16 @@ public partial class Game1
                         new SpinButton(new Rectangle(924, 516, 82, 100), "1"),
                     ]));
 
-        if (_presentationServices is not null && _tournamentRulesSetting.IsTimeInputOpen)
-            HeadUpDisplayComponent.Default.PopupTimeUnderline.Draw(_presentationServices.Stationery,
+        if (_goPresentationServices is not null && _tournamentRulesSetting.IsTimeInputOpen)
+            HeadUpDisplayComponent.Default.PopupTimeUnderline.Draw(_goPresentationServices.Stationery,
                 backgroundMousePosition,
                 _tournamentRulesSetting.TimeInputTexts,
                 _tournamentRulesSetting.TimeInputCaretIndices,
                 _tournamentRulesSetting.ActiveTimeInputPart,
                 _tournamentRulesSetting.TimeInputMessage);
 
-        if (_presentationServices is not null && _tournamentRulesSetting.IsKomiInputOpen)
-            HeadUpDisplayComponent.Default.PopupNumberUnderline.Draw(_presentationServices.Stationery,
+        if (_goPresentationServices is not null && _tournamentRulesSetting.IsKomiInputOpen)
+            HeadUpDisplayComponent.Default.PopupNumberUnderline.Draw(_goPresentationServices.Stationery,
                 backgroundMousePosition,
                 "KOMI",
                 _tournamentRulesSetting.KomiInputText,
@@ -547,8 +547,8 @@ public partial class Game1
                 new PopupNumberUnderlineOptions(true, "0.5", "KOMI INPUT", ShowTitle: false,
                     SpinButtons: [new SpinButton(new Rectangle(700, 516, 82, 100), "0.5")]));
 
-        if (_presentationServices is not null && _activeGtpEngineStringOption is { } stringOption)
-            HeadUpDisplayComponent.Default.TextInputDialog.Draw(_presentationServices.Stationery,
+        if (_goPresentationServices is not null && _activeGtpEngineStringOption is { } stringOption)
+            HeadUpDisplayComponent.Default.TextInputDialog.Draw(_goPresentationServices.Stationery,
                 Mouse.GetState().Position,
                 stringOption.Label,
                 _gtpEngineStringOptionTextBox.Text,
@@ -561,8 +561,8 @@ public partial class Game1
                 compositionDiagnostics: _textCompositionDiagnostics,
                 showCompositionDiagnostics: _textCompositionService.SupportsDiagnosticAdornment);
 
-        if (_presentationServices is not null && _isCommentEditorOpen)
-            TextAreaDialog.Default.Draw(_presentationServices.Stationery,
+        if (_goPresentationServices is not null && _isCommentEditorOpen)
+            TextAreaDialog.Default.Draw(_goPresentationServices.Stationery,
                 Mouse.GetState().Position,
                 _commentEditorMoveIndex == 0 ? "ROOT COMMENT (INITIAL POSITION)" : $"MOVE {_commentEditorMoveIndex} COMMENT",
                 _commentTextArea.Text,
@@ -573,10 +573,11 @@ public partial class Game1
                 _commentTextArea.Text != _commentEditorInitialText,
                 _commentEditorComposition,
                 _textCompositionDiagnostics,
-                _textCompositionService.SupportsDiagnosticAdornment);
+                _textCompositionService.SupportsDiagnosticAdornment,
+                saveInstruction: "ENTER: NEW LINE   CTRL+ENTER: SAVE SGF");
 
-        if (_presentationServices is not null && _isReviewUnsavedChangesConfirmationOpen)
-            HeadUpDisplayComponent.Default.ReviewUnsavedChangesConfirmation.Draw(_presentationServices.Stationery, Mouse.GetState().Position);
+        if (_goPresentationServices is not null && _isReviewUnsavedChangesConfirmationOpen)
+            HeadUpDisplayComponent.Default.ReviewUnsavedChangesConfirmation.Draw(_goPresentationServices.Stationery, Mouse.GetState().Position);
     }
 
 }

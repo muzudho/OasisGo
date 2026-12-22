@@ -1,6 +1,7 @@
 namespace KifuwarabeGo2026.GameOasis.Gui.Presentation.Pages.GameOasis;
 
 using KifuwarabeGo2026.GameOasis.Contracts.Common;
+using KifuwarabeGo2026.GameOasis.Gui.Presentation.Pages.Board;
 using KifuwarabeGo2026.Reference.PlayRoomGui.Common;
 using KifuwarabeGo2026.Reference.PlayRoomGui.Go;
 using KifuwarabeGo2026.GameOasis.Gui.Presentation.Shared.RightSidePanel;
@@ -16,6 +17,16 @@ public static class GameOasisBoardPanel
     public static bool IsPassHit(Point point) => PassBounds.Contains(point);
     public static bool IsResignHit(Point point) => ResignBounds.Contains(point);
     public static bool IsCloseHit(Point point) => CloseBounds.Contains(point);
+
+    public static BoardInput HitTest(int boardSize, Point point, BoardActionAvailability actions)
+    {
+        if (actions.CanClose && IsCloseHit(point)) return new(BoardInputKind.Close);
+        if (actions.CanPass && IsPassHit(point)) return new(BoardInputKind.Pass);
+        if (actions.CanResign && IsResignHit(point)) return new(BoardInputKind.Resign);
+        if (actions.CanPlayPoint && BoardRenderer.TryGetBoardIntersection(point, boardSize, out var intersection))
+            return new(BoardInputKind.PlayPoint, intersection);
+        return default;
+    }
 
     public static void Draw(
         KfwStationeryDrawingTools drawingContext,

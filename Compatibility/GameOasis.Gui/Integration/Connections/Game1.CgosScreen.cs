@@ -266,7 +266,7 @@ public partial class Game1
             {
                 EditCgosRandomSeed(cgosSeedStone);
             }
-            else if (_presentationServices!.Presentation.TryToggleCgosPasswordVisibility(point, _session.IsCgosPlayer2InputEnabled))
+            else if (_goPresentationServices!.Presentation.TryToggleCgosPasswordVisibility(point, _session.IsCgosPlayer2InputEnabled))
             {
                 // Password visibility changes without moving the text-edit caret.
             }
@@ -406,10 +406,10 @@ public partial class Game1
     private bool TryDrawCgosScreen(Point backgroundMousePosition)
     {
         if (_session.UseKind != GoAppUseKind.CgosClient) return false;
-        if (_presentationServices is not null)
+        if (_goPresentationServices is not null)
         {
             if (_session.CurrentMode.Kind == GoAppModeKind.Reviewing)
-                _presentationServices.Presentation.Draw(_session, backgroundMousePosition);
+                _goPresentationServices.Presentation.Draw(_session, backgroundMousePosition);
             else CgosModule?.Draw(backgroundMousePosition);
         }
         return true;
@@ -417,7 +417,7 @@ public partial class Game1
 
     private void DrawPlayRoomNotifications()
     {
-        if (_presentationServices is { } presentation)
+        if (_goPresentationServices is { } presentation)
             CgosRuntime?.DrawNotification(presentation.Stationery, Mouse.GetState().Position);
     }
 }

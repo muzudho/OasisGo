@@ -197,7 +197,7 @@ public partial class Game1
         var text = _session.ActiveLocalMatchHandleStone == stone
             ? _localMatchHandleTextBox.Text
             : _session.GetLocalMatchHandleDraft(stone);
-        var caretIndex = _presentationServices is null ? text.Length : EntryProfilesPresenter.Default.GetLocalMatchHandleCaretIndex(_presentationServices.Stationery, point, stone, text, _session.UseKind == GoAppUseKind.LocalApps);
+        var caretIndex = _goPresentationServices is null ? text.Length : EntryProfilesPresenter.Default.GetLocalMatchHandleCaretIndex(_goPresentationServices.Stationery, point, stone, text, _session.UseKind == GoAppUseKind.LocalApps);
         if (_session.ActiveLocalMatchHandleStone != stone)
             _localMatchHandleTextBox.Begin(text, caretIndex);
         _localMatchHandleTextBox.BeginMouseSelection(caretIndex, IsShiftDown());

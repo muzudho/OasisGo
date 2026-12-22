@@ -74,11 +74,13 @@ public sealed class PlayersComponent
         Point? mousePoint,
         bool minimal)
     {
-        _playerRow.Draw(new PlayerRowModel(bounds, playerName, elapsed, liveElapsed, mainTime, agehama, black, active,
-                engineError, mousePoint, minimal, RightSidePanelLayout.PrimaryValueX),
-            new PlayerRowDrawingCallbacks(bounds => drawingContext.DrawDataRowFrame(bounds), drawingContext.FillRectangle,
+        _playerRow.Draw(new PlayerRowModel(bounds, playerName, elapsed, liveElapsed, mainTime, black, active,
+                engineError, mousePoint, minimal, RightSidePanelLayout.PrimaryValueX,
+                StatusSuffix: minimal ? null : $"AGEHAMA {agehama}", ReservedStatusWidth: minimal ? 154 : 0),
+            new PlayerRowDrawingCallbacks(row => drawingContext.DrawDataRowFrame(row), drawingContext.FillRectangle,
                 drawingContext.DrawRectangle, drawingContext.DrawStone, drawingContext.DrawIconStone,
-                drawingContext.DrawFittedText, FormatElapsedTime, drawingContext.DrawCircleSurface, drawingContext.DrawLine));
+                drawingContext.DrawFittedText, FormatElapsedTime, drawingContext.DrawLine),
+            minimal ? row => DrawAgehamaPlate(drawingContext, new Rectangle(row.Right - 136, row.Y + 43, 118, 38), agehama, !black) : null);
     }
 
     private void DrawAgehamaPlate(KfwStationeryDrawingTools drawingContext, Rectangle bounds, int agehama, bool capturedBlack)

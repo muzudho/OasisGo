@@ -18,13 +18,13 @@ using StationeryUI.MonoGame;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 
-/// <summary>Canvas、共通UI道具、囲碁画面Rendererを生成して接続します。</summary>
+/// <summary>共通描画資源を利用して囲碁画面のRendererを生成します。</summary>
 internal static class GoPresentationFactory
 {
-    public static GoPresentationServices Create(GraphicsDevice graphicsDevice, ContentManager content,
+    public static GoPresentationServices Create(LobbyPresentationServices lobby, GraphicsDevice graphicsDevice, ContentManager content,
         ITextRasterizer textRasterizer, System.Func<ICgosGuiPresentation?> cgosPresentation)
     {
-        var canvas = new ScreenCanvas(graphicsDevice, content);
+        var canvas = lobby.Canvas;
         BoardRenderer? boardRenderer = null;
         var boardLensModel = new BoardLensModel(
             BoardRenderer.BoardPoint,
@@ -44,13 +44,9 @@ internal static class GoPresentationFactory
             canvas.Font,
             coordinateFont,
             canvas.SoftCircle,
-            graphicsDevice);
+            graphicsDevice, lobby.Tokens);
 
-        var stationery = new KfwStationeryDrawingTools(canvas, textRasterizer, boardRenderer.DrawStone,
-            () => HeadUpDisplayComponent.Default.StickyNoteScreen)
-        {
-            GameOasisLogo = content.Load<Texture2D>("Brand/GameOasisLogo"),
-        };
+        var stationery = lobby.Stationery;
         var moveCommentPanelRenderer = new MoveCommentPanelRenderer(
             graphicsDevice, canvas.SpriteBatch, textRasterizer, stationery);
         var moveTrendChartRenderer = new MoveTrendChartRenderer(moveCommentPanelRenderer);
@@ -67,23 +63,19 @@ internal static class GoPresentationFactory
                 state.SupportsCgosRandomSeed(KifuwarabeGo2026.Reference.PlayDomain.Go.GoStone.Black), state.GetCgosRandomSeedText(KifuwarabeGo2026.Reference.PlayDomain.Go.GoStone.Black), !state.IsCgosBlackConnectionRunning,
                 state.IsCgosPlayer2InputEnabled && state.SupportsCgosRandomSeed(KifuwarabeGo2026.Reference.PlayDomain.Go.GoStone.White), state.GetCgosRandomSeedText(KifuwarabeGo2026.Reference.PlayDomain.Go.GoStone.White), !state.IsCgosWhiteConnectionRunning));
 
-        var titleScreenRenderer = new TitleScreenRenderer(canvas.DrawEllipseWire, canvas.DrawCircumscribedCircleArc);
         var presentation = new GoPresentationRenderer(stationery, boardRenderer,
             moveTrendChartRenderer, popupTrendChartRenderer,
-            gtpEngineRenderer, cgosPresentation, cgosSharedUi, titleScreenRenderer);
-        return new GoPresentationServices(canvas, stationery, presentation);
+            gtpEngineRenderer, cgosPresentation, cgosSharedUi);
+        return new GoPresentationServices(stationery, presentation);
     }
 }
 
 internal sealed record GoPresentationServices(
-    ScreenCanvas Canvas,
     KfwStationeryDrawingTools Stationery,
     GoPresentationRenderer Presentation) : System.IDisposable
 {
     public void Dispose()
     {
         Presentation.Dispose();
-        Stationery.Dispose();
-        Canvas.Dispose();
     }
 }

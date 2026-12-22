@@ -486,7 +486,7 @@ public partial class Game1
         var text = _session.ActiveGtpEngineEditField == field
             ? _gtpEngineEditTextBox.Text
             : _session.GetGtpEngineEditFieldText(field);
-        var caretIndex = _presentationServices?.Presentation.GetGtpEngineEditPanelCaretIndex(point, field, text) ?? text.Length;
+        var caretIndex = _goPresentationServices?.Presentation.GetGtpEngineEditPanelCaretIndex(point, field, text) ?? text.Length;
 
         if (_session.ActiveGtpEngineEditField == field)
         {

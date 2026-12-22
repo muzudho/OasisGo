@@ -323,7 +323,7 @@ public partial class Game1
         var text = _session.ActiveCgosConnectionEditField == field
             ? _cgosConnectionEditTextBox.Text
             : _session.GetCgosConnectionEditFieldText(field);
-        var caretIndex = _presentationServices?.Presentation.GetCgosConnectionEditPanelCaretIndex(point, field, text) ?? text.Length;
+        var caretIndex = _goPresentationServices?.Presentation.GetCgosConnectionEditPanelCaretIndex(point, field, text) ?? text.Length;
 
         if (_session.ActiveCgosConnectionEditField == field)
         {
@@ -526,7 +526,7 @@ public partial class Game1
         var text = _session.ActiveCgosCredentialStone == stone && _session.ActiveCgosCredentialField == field
             ? _cgosCredentialTextBox.Text
             : _session.GetCgosCredential(stone, field);
-        var caret = _presentationServices?.Presentation.GetCgosCredentialCaretIndex(point, stone, field, text) ?? text.Length;
+        var caret = _goPresentationServices?.Presentation.GetCgosCredentialCaretIndex(point, stone, field, text) ?? text.Length;
         if (_session.ActiveCgosCredentialStone != stone || _session.ActiveCgosCredentialField != field)
             _cgosCredentialTextBox.Begin(text, caret);
         _cgosCredentialTextBox.BeginMouseSelection(caret, IsShiftDown());

@@ -29,7 +29,7 @@ public partial class Game1
 
     private void DrawCgosModule(ICgosGuiPresentation module, Point mouse)
     {
-        if (_presentationServices is not { } presentation) return;
+        if (_goPresentationServices is not { } presentation) return;
         if (_session.CgosConnectionFlowKind is CgosConnectionFlowKind.Watching or CgosConnectionFlowKind.Result)
             presentation.Presentation.DrawCgosWatch(module, _session, _cgosGameObservation, mouse);
         else if (_session.CgosConnectionFlowKind == CgosConnectionFlowKind.ConnectionStart)

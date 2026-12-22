@@ -30,7 +30,7 @@ using KifuwarabeGo2026.GameOasis.Contracts.Common;
 using KifuwarabeGo2026.Reference.PlayRoomGui.Common;
 
 /// <summary>各画面 Renderer の所有と、盤面・レビュー画面の描画順序を担当します。</summary>
-public sealed class GoPresentationRenderer : System.IDisposable
+public sealed class GoPresentationRenderer : System.IDisposable, IPlaySpaceBoardPresentation
 {
     private readonly KfwStationeryDrawingTools _drawingContext;
     private readonly BoardRenderer _boardRenderer;
@@ -40,13 +40,12 @@ public sealed class GoPresentationRenderer : System.IDisposable
     private readonly GtpEngineRenderer _gtpEngineRenderer;
     private readonly System.Func<ICgosGuiPresentation?> _cgosPresentation;
     private readonly CgosSharedUi _cgosSharedUi;
-    private readonly TitleScreenRenderer _titleScreenRenderer;
     private readonly PonnukiProviderSelectionRendererAdapter _ponnukiProviderSelectionRenderer = new();
 
     public GoPresentationRenderer(KfwStationeryDrawingTools drawingContext, BoardRenderer boardRenderer,
         MoveTrendChartRenderer moveTrendChartRenderer, PopupTrendChartRenderer popupTrendChartRenderer,
         GtpEngineRenderer gtpEngineRenderer,
-        System.Func<ICgosGuiPresentation?> cgosPresentation, CgosSharedUi cgosSharedUi, TitleScreenRenderer titleScreenRenderer)
+        System.Func<ICgosGuiPresentation?> cgosPresentation, CgosSharedUi cgosSharedUi)
     {
         _drawingContext = drawingContext;
         _boardRenderer = boardRenderer;
@@ -55,24 +54,20 @@ public sealed class GoPresentationRenderer : System.IDisposable
         _gtpEngineRenderer = gtpEngineRenderer;
         _cgosPresentation = cgosPresentation;
         _cgosSharedUi = cgosSharedUi;
-        _titleScreenRenderer = titleScreenRenderer;
     }
 
-    public void DrawTitle(GoAppSession session, Point mousePosition, LobbyScreenPresentation lobby,
-        int appProviderTabIndex, bool isAppProviderLoading)
+    public void DrawLobbyProviderSelection(GoAppSession session, Point mousePoint,
+        int appProviderTabIndex, bool isAppProviderLoading) =>
+        _ponnukiProviderSelectionRenderer.Draw(
+            _drawingContext, session, mousePoint, appProviderTabIndex, isAppProviderLoading);
+
+    public void DrawLobbyEditorOverlays(GoAppSession session, Point mousePoint)
     {
-        var mousePoint = _drawingContext.ToVirtualPoint(mousePosition);
-        _drawingContext.Begin();
-        _drawingContext.DrawBackground();
-        _titleScreenRenderer.Draw(_drawingContext, mousePoint, lobby,
-            () => _ponnukiProviderSelectionRenderer.Draw(
-                _drawingContext, session, mousePoint, appProviderTabIndex, isAppProviderLoading));
         GoSelectEntryPresentation.Draw(_drawingContext, session, mousePoint);
         EditEntryProfile.Default.Draw(
             _drawingContext, session, mousePoint, HeadUpDisplayComponent.Default.StickyNoteScreen);
         EntryProfilesPresenter.Default.DrawPanels(_drawingContext, session, mousePoint);
         _gtpEngineRenderer.Draw(_drawingContext, session, mousePoint);
-        _drawingContext.End();
     }
 
     public void DrawCgosWatch(ICgosGuiPresentation module, GoAppSession session, CgosGameObservation observation, Point mousePoint)
@@ -195,15 +190,19 @@ public sealed class GoPresentationRenderer : System.IDisposable
         _drawingContext.End();
     }
 
-    public void DrawGameOasis(GuiBoardView board, Point mousePosition, bool canPlayPoint, bool canPass, bool canResign, bool canClose, ProtocolError? error)
+    public void DrawBoard(GuiBoardView board, Point mousePosition, BoardActionAvailability actions, ProtocolError? error)
     {
         var mousePoint = _drawingContext.ToVirtualPoint(mousePosition);
         _drawingContext.Begin();
         _drawingContext.DrawBackground();
-        _boardRenderer.Draw(_drawingContext, board, mousePoint, canPlayPoint);
-        GameOasisBoardPanel.Draw(_drawingContext, board, mousePoint, canPlayPoint, canPass, canResign, canClose, error);
+        _boardRenderer.Draw(_drawingContext, board, mousePoint, actions.CanPlayPoint);
+        GameOasisBoardPanel.Draw(_drawingContext, board, mousePoint,
+            actions.CanPlayPoint, actions.CanPass, actions.CanResign, actions.CanClose, error);
         _drawingContext.End();
     }
+
+    public BoardInput HitTest(GuiBoardView board, Point point, BoardActionAvailability actions) =>
+        GameOasisBoardPanel.HitTest(board.BoardSize, point, actions);
 
     public void Dispose() => _boardRenderer.Dispose();
 }
