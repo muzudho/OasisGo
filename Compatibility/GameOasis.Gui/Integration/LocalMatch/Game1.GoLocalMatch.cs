@@ -89,13 +89,13 @@ public partial class Game1
             GuiOperationLog.User("Starting Local Match Play Room process", $"request={request.RequestId}");
     }
 
-    private void UpdateLocalMatchLaunchState()
+    partial void UpdateLocalMatchLaunchState()
     {
         _session.IsLocalMatchStarting = _localMatchProcessLaunch?.IsStarting == true || _pendingLocalMatchRequest is not null;
         _session.IsLocalMatchProcessRunning = _localMatchProcessLaunch?.IsRunning == true;
     }
 
-    private void CompleteLocalMatchProcessLaunch()
+    partial void CompleteLocalMatchProcessLaunch()
     {
         if (_localMatchProcessLaunch?.TryTakeReady(out var ready) == true && ready is not null)
             GuiOperationLog.App(

@@ -1,0 +1,28 @@
+<Project>
+  <ItemGroup>
+    <UiFontSourceDirectory Include="$(OasisGoRoot)KifuwarabeGo2026.Reference.PlayRoomGui.Go.MonoGame" />
+    <UiFontSourceDirectory Include="$(OasisGoRoot)Compatibility/GameOasis.Gui" />
+    <UiFontSourceDirectory Include="$(OasisGoRoot)OasisGo.Connectors.Cgos.Gui" />
+    <UiFontSourceDirectory Include="$(OasisGoRoot)OasisGo.Connectors.Cgos.Gui.Module" />
+    <Compile Include="$(OasisGoRoot)Compatibility/GameOasis.Gui/**/*.cs" Link="OasisGo/%(RecursiveDir)%(Filename)%(Extension)" />
+    <ProjectReference Include="$(OasisGoRoot)OasisGo.TournamentRules/OasisGo.TournamentRules.csproj" />
+    <ProjectReference Include="$(OasisGoRoot)OasisGo.Connectors.Cgos.Protocol\OasisGo.Connectors.Cgos.Protocol.csproj" />
+    <ProjectReference Include="$(OasisGoRoot)KifuwarabeGo2026.FormalAdapter.Gtp\KifuwarabeGo2026.FormalAdapter.Gtp.csproj" />
+    <ProjectReference Include="$(OasisGoRoot)KifuwarabeGo2026.FormalAdapter.Sgf\KifuwarabeGo2026.FormalAdapter.Sgf.csproj" />
+    <ProjectReference Include="$(OasisGoRoot)KifuwarabeGo2026.Reference.PlayerEngine.Go.GtpExtensions\KifuwarabeGo2026.Reference.PlayerEngine.Go.GtpExtensions.csproj" />
+    <ProjectReference Include="$(OasisGoRoot)KifuwarabeGo2026.Reference.PlayDomain.Go\KifuwarabeGo2026.Reference.PlayDomain.Go.csproj" />
+    <ProjectReference Include="$(OasisGoRoot)KifuwarabeGo2026.Reference.PlayRoomGui.Go\KifuwarabeGo2026.Reference.PlayRoomGui.Go.csproj" />
+    <ProjectReference Include="$(OasisGoRoot)KifuwarabeGo2026.Reference.MatchRunner.Go/KifuwarabeGo2026.Reference.MatchRunner.Go.csproj" />
+    <ProjectReference Include="$(OasisGoRoot)KifuwarabeGo2026.Reference.PlayRoomGui.Go.MonoGame\KifuwarabeGo2026.Reference.PlayRoomGui.Go.MonoGame.csproj" />
+    <ProjectReference Include="$(OasisGoRoot)KifuwarabeGo2026.FormalAdapter.Gtp.PlayerEngine\KifuwarabeGo2026.FormalAdapter.Gtp.PlayerEngine.csproj" />
+    <ProjectReference Include="$(OasisGoRoot)KifuwarabeGo2026.Reference.PlayRoomEngine.Go\KifuwarabeGo2026.Reference.PlayRoomEngine.Go.csproj" />
+    <ProjectReference Include="$(OasisGoRoot)KifuwarabeGo2026.Reference.PlayRoomEngine.Ponnuki\KifuwarabeGo2026.Reference.PlayRoomEngine.Ponnuki.csproj" />
+    <ProjectReference Include="$(OasisGoRoot)OasisGo.Connectors.Cgos.Gui/OasisGo.Connectors.Cgos.Gui.csproj" />
+    <ProjectReference Include="$(OasisGoRoot)OasisGo.Connectors.Cgos.Gui.Module/OasisGo.Connectors.Cgos.Gui.Module.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="$(OasisGoRoot)OasisGo.Connectors.Cgos.Application/OasisGo.Connectors.Cgos.Application.csproj" />
+    <None Include="$(OasisGoRoot)Compatibility/GameOasis.Gui/default-settings.json" Link="default-settings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
+  </ItemGroup>
+</Project>

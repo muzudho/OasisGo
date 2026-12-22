@@ -91,6 +91,55 @@ public partial class Game1
     static partial void AddBundledPlaySpaces(List<GameOasisPlaySpaceRegistration> registrations) =>
         registrations.AddRange(GoGuiPlaySpaces.Create());
 
+    partial void InitializeBundledSession()
+    {
+        _session = new GoAppSession(_modalWindows);
+        _bundledPlayRoom = new BundledPlayRoomCallbacks
+        {
+            IsOpen = () => IsBundledPlayRoomOpen,
+            BackgroundMousePosition = GetBundledBackgroundMousePosition,
+            TryUpdateTournamentSelector = TryUpdateBundledTournamentSelector,
+            TryDrawTournamentSelector = TryDrawBundledTournamentSelector,
+            TryClickTournamentSelector = TryClickBundledTournamentSelector,
+            TryInputTournamentCharacter = TryInputBundledTournamentRuleCharacter,
+            HideBreadcrumb = HideBreadcrumbForBundledPlayRoom,
+            TryHandleReviewMouse = TryHandleBundledReviewMouse,
+            TryHandleInputPopupClick = TryHandleBundledInputPopupClick,
+            TryHandleLobbyEditorClick = TryHandleBundledLobbyEditorClick,
+            TryHandleModalClick = TryHandlePlayRoomModalClick,
+            TryHandleHomeAction = TryHandleBundledHomeAction,
+            TryHandleLobbyPage = TryHandleBundledLobbyPage,
+            TournamentScreenState = GetBundledTournamentRulesScreenState,
+            ScreenState = GetBundledPlayRoomScreenState,
+            UpdateFrame = UpdateBundledPlayRoomFrame,
+            OpenEngineRegistration = OpenBundledEngineRegistration,
+            OpenEntryRegistration = OpenBundledEntryRegistration,
+            LoadEngineCatalog = LoadGoLobbyEngineCatalog,
+            LoadStoredEngineCatalog = LoadStoredGoEngineCatalog,
+            ReadConnectionNames = LoadGoConnectionNames,
+            ReadLegacyIdentity = ReadLegacyGoEngineIdentity,
+        };
+    }
+
+    partial void InitializeBundledPlayRoom() =>
+        (_tournamentRulesSetting, _playingScene, _playRoomInstaller) = CreateBundledPlayRoom();
+
+    partial void OnBundledCompositionReady()
+    {
+        AttachBundledPlayRoomBridges();
+        if (_pendingLocalMatchRequest is { } request)
+            HandlePlayRoomLaunchResult(_playRoomInstaller.Launch(request), "LOCAL MATCH");
+    }
+
+    partial void OnBundledCompositionFailed()
+    {
+        if (_pendingLocalMatchRequest is null) return;
+        _pendingLocalMatchRequest = null;
+        ShowMessage("Game Oasis could not be initialized. The queued local match was not started.", "LOCAL MATCH");
+    }
+
+    partial void OnBundledScreenChanged() => _boardLensBannerStartedAt = double.NegativeInfinity;
+
     private bool IsBundledPlayRoomOpen => _session.UseKind is not null;
 
     partial void InitializeBundledPresentation(LobbyPresentationServices lobby)
@@ -163,9 +212,9 @@ public partial class Game1
         _session.CurrentMode.Kind is GoAppModeKind.Reviewing or GoAppModeKind.GameOver &&
         PopupTrendChartRenderer.IsBottomNavigationControlsNearby(mouse);
 
-    private void MarkBundledPlayRoomFrameDrawn() => _playingScene.MarkFrameDrawn();
+    partial void MarkBundledPlayRoomFrameDrawn() => _playingScene.MarkFrameDrawn();
 
-    private void DisposeBundledPlayRoom()
+    partial void DisposeBundledPlayRoom()
     {
         _playingScene.Dispose();
         _goPresentationServices?.Dispose();
@@ -198,7 +247,7 @@ public partial class Game1
 
     private void OpenBundledEntryRegistration() => _session.OpenEntryProfileManagementDialog();
 
-    private void ReturnBundledPlayRoomToLobby() => _session.ReturnToLobbyKeepingConnections();
+    partial void ReturnBundledPlayRoomToLobby() => _session.ReturnToLobbyKeepingConnections();
 
     private string? GetBundledTournamentRulesScreenState() =>
         _tournamentRuleSelector is { } selector
@@ -216,7 +265,7 @@ public partial class Game1
             _ => null
         };
 
-    private void CompleteBundledPlayRoomOperations()
+    partial void CompleteBundledPlayRoomOperations()
     {
         CompleteGtpEngineSelectionLoading();
         CompleteCgosEngineProtocolCheck();
@@ -224,7 +273,7 @@ public partial class Game1
         CompleteAppProviderSettingsEvaluation();
     }
 
-    private void SynchronizeBundledPlayRoomKeyboard(KeyboardState keyboard)
+    partial void SynchronizeBundledPlayRoomKeyboard(KeyboardState keyboard)
     {
         _previousGtpEngineIntegerKeyboard = keyboard;
         _previousGtpEngineKeyboard = keyboard;
@@ -283,13 +332,24 @@ public partial class Game1
         }
         return false;
     }
-    private readonly GoAppSession _session;
-    private static GoAppSession CreateBundledPlayRoomSession(global::GameOasis.Shared.Gui.ModalWindows.ModalWindowStack modalWindows) => new(modalWindows);
-    private readonly IPlayRoomLauncher _playRoomInstaller;
-    private readonly TournamentRulesSetting _tournamentRulesSetting;
-    private readonly PlayingScene _playingScene;
+    private readonly TextBoxController _humanPlayerNameTextBox = new(80);
+    private KeyboardState _previousHumanPlayerNameKeyboard;
+    private readonly TextBoxController _localMatchHandleTextBox = new(240);
+    private KeyboardState _previousLocalMatchHandleKeyboard;
+    private readonly TextBoxController _playerEditTextBox = new(240);
+    private KeyboardState _previousPlayerEditKeyboard;
+    private readonly TextBoxController _targetProfileEditTextBox = new(240);
+    private KeyboardState _previousClientIdentityProfileEditKeyboard;
+    private bool _receivedClientIdentityTextInput;
+    private string? _pendingLobbySettingsEngineId;
+    private PlayRoomLaunchRequest? _pendingLocalMatchRequest;
+    private GoAppSession _session = null!;
+    private IPlayRoomLauncher _playRoomInstaller = null!;
+    private TournamentRulesSetting _tournamentRulesSetting = null!;
+    private PlayingScene _playingScene = null!;
     private GoAppSession? _variationSession;
     private GoPresentationServices? _goPresentationServices;
+    private readonly KifuwarabeGo2026.GameOasis.Gui.Presentation.Pages.ReviewUnsavedChangesConfirmation.ReviewUnsavedChangesConfirmation _reviewUnsavedChangesConfirmation = new();
     private KeyboardState _previousGtpEngineKeyboard;
     private readonly TextBoxController _gtpEngineEditTextBox = new(520);
     private readonly TextBoxController _gtpEngineIntegerOptionTextBox = new(11);
@@ -311,7 +371,7 @@ public partial class Game1
     private Task<GtpEngineAppCompatibility[]>? _gtpEngineSelectionLoadTask;
     private Task<PonnukiPositionProvider.GameSettingsEvaluation>? _appProviderSettingsEvaluationTask;
 
-    private (TournamentRulesSetting Rules, PlayingScene Playing, IPlayRoomLauncher Launcher) InitializeBundledPlayRoom()
+    private (TournamentRulesSetting Rules, PlayingScene Playing, IPlayRoomLauncher Launcher) CreateBundledPlayRoom()
     {
         var tournamentRules = TournamentRulesCatalog.LoadFromDefaultLocation();
         _session.SetTournamentRules(tournamentRules.Rules);
@@ -442,13 +502,7 @@ public partial class Game1
 
         if (_session.UseKind is null)
         {
-            if (acceptsInput && _inputArmed && _lobbyInput.CurrentPage == LobbyPage.Home &&
-                _session.ActiveWindowId == ActiveWindowId.None && !_isApplicationSettingsOpen && !_isConnectorRegistrationOpen && !IsConnectorModuleOpen && !_isConnectionsOpen &&
-                _gameOasisComposition?.PlayingBridge.Board is null && _gameOasisComposition?.PlayingBridge.IsBusy != true)
-            {
-                if (keyboard.IsKeyDown(Keys.PageUp) && _previousKeyboard.IsKeyUp(Keys.PageUp)) _lobbyInput.ChangePage(-1);
-                if (keyboard.IsKeyDown(Keys.PageDown) && _previousKeyboard.IsKeyUp(Keys.PageDown)) _lobbyInput.ChangePage(1);
-            }
+            UpdateLobbyPagingKeyboard(keyboard, acceptsInput);
             UpdateAppProviderSelectionKeyboard(keyboard);
             UpdatePlayerEditTextBox(keyboard, gameTime);
             UpdateClientIdentityProfileEditTextBox(keyboard, gameTime);
@@ -481,7 +535,7 @@ public partial class Game1
         TryAutoSaveCompletedLocalGame();
     }
 
-    private void DrawBundledPlayRoom(Point backgroundMousePosition)
+    partial void DrawBundledPlayRoom(Point backgroundMousePosition)
     {
         if (_variationSession is not null)
         {
@@ -505,7 +559,7 @@ public partial class Game1
         }
     }
 
-    private void DrawBundledPlayRoomOverlays(Point backgroundMousePosition)
+    partial void DrawBundledPlayRoomOverlays(Point backgroundMousePosition)
     {
         if (_goPresentationServices is not null && _activeGtpEngineIntegerOption is { } integerOption)
             HeadUpDisplayComponent.Default.PopupNumberUnderline.Draw(_goPresentationServices.Stationery,
@@ -590,7 +644,7 @@ public partial class Game1
                 saveInstruction: "ENTER: NEW LINE   CTRL+ENTER: SAVE SGF");
 
         if (_goPresentationServices is not null && _isReviewUnsavedChangesConfirmationOpen)
-            HeadUpDisplayComponent.Default.ReviewUnsavedChangesConfirmation.Draw(_goPresentationServices.Stationery, Mouse.GetState().Position);
+            _reviewUnsavedChangesConfirmation.Draw(_goPresentationServices.Stationery, Mouse.GetState().Position);
     }
 
 }

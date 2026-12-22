@@ -751,7 +751,6 @@ public partial class Game1
         BeginCatalogSave("SAVING PLAYER SETTINGS...", () => _lobbyGuiController.SaveEntries(snapshot));
     }
 
-    private bool IsCatalogSaveInProgress => _catalogSaveTask is { IsCompleted: false };
 
     private void EndHumanPlayerNameEdit(bool commit)
     {
@@ -870,10 +869,8 @@ public partial class Game1
         _previousKeyboard = keyboard;
     }
 
-    private bool IsNewGlobalKeyPress(KeyboardState keyboard, Keys key) =>
-        keyboard.IsKeyDown(key) && _previousKeyboard.IsKeyUp(key);
 
-    private void HandlePlayRoomMouseClick(Point point, MouseState mouse)
+    partial void HandlePlayRoomMouseClick(Point point, MouseState mouse)
     {
         // ［CGOS　＞　観戦画面］マウス入力
         if (_session.IsReviewChartPopupOpen &&
@@ -1342,16 +1339,16 @@ public partial class Game1
         {
             if (_previousMouse.LeftButton == ButtonState.Released && mouse.LeftButton == ButtonState.Pressed)
             {
-                if (HeadUpDisplayComponent.Default.ReviewUnsavedChangesConfirmation.SaveButton.IsHit(point) == true) SavePendingReviewExit();
-                else if (HeadUpDisplayComponent.Default.ReviewUnsavedChangesConfirmation.DiscardButton.IsHit(point) == true) CompletePendingReviewExit(discardChanges: true);
-                else if (HeadUpDisplayComponent.Default.ReviewUnsavedChangesConfirmation.CancelButton.IsHit(point) == true) CancelPendingReviewExit();
+                if (_reviewUnsavedChangesConfirmation.SaveButton.IsHit(point) == true) SavePendingReviewExit();
+                else if (_reviewUnsavedChangesConfirmation.DiscardButton.IsHit(point) == true) CompletePendingReviewExit(discardChanges: true);
+                else if (_reviewUnsavedChangesConfirmation.CancelButton.IsHit(point) == true) CancelPendingReviewExit();
             }
             return true;
         }
         return false;
     }
 
-    private void UpdateBundledPlayRoomMouseHover(MouseState mouse, Point point)
+    partial void UpdateBundledPlayRoomMouseHover(MouseState mouse, Point point)
     {
         UpdateTextBoxMouseDrag(mouse, point);
         var isGtpEngineOptionInputPopupOpen =
@@ -1534,7 +1531,7 @@ public partial class Game1
     private bool IsLocalPlayUseKind() =>
         _session.UseKind is GoAppUseKind.LocalPlay or GoAppUseKind.LocalApps;
 
-    private void RouteBundledPlayRoomTextInput(char character)
+    partial void RouteBundledPlayRoomTextInput(char character)
     {
         if (_isCommentEditorOpen)
         {
@@ -1588,7 +1585,7 @@ public partial class Game1
         _tournamentRulesSetting.TryInputCharacter(character);
     }
 
-    private void OnTextCompositionChanged(TextCompositionState composition)
+    partial void OnBundledTextCompositionChanged(TextCompositionState composition)
     {
         if (_isCommentEditorOpen)
         {

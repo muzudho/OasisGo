@@ -16,7 +16,7 @@ public partial class Game1
 
     private EngineCatalog<GtpEngineProfile>? _goEngineCatalog;
 
-    private IEngineRegistrationCatalog LoadLobbyEngineCatalog()
+    private IEngineRegistrationCatalog LoadGoLobbyEngineCatalog()
     {
         var releaseDirectory = Path.GetDirectoryName(ReleaseDefaultSettings.FilePath) ?? AppContext.BaseDirectory;
         _goEngineCatalog = EngineCatalog<GtpEngineProfile>.LoadFromDefaultLocation(
@@ -33,7 +33,7 @@ public partial class Game1
             GoEngineCatalogFormat.Instance.WithRegistration(registration, stored.GetValueOrDefault(registration.Id))).ToArray());
     }
 
-    private (string LoginName, string LoginPass)? ReadLegacyEngineIdentity(string engineId)
+    private (string LoginName, string LoginPass)? ReadLegacyGoEngineIdentity(string engineId)
     {
         var profile = _goEngineCatalog?.Profiles.FirstOrDefault(engine => engine.Id == engineId);
         return profile is null ? null : (profile.DefaultCgosLoginName, profile.DefaultCgosPlainTextPassword);
@@ -42,6 +42,6 @@ public partial class Game1
     private void SaveGoParticipationProfiles(IEnumerable<GtpEngineProfile> profiles) =>
         GoEngineCatalog.SaveParticipationProfiles(CatalogDocumentStorage.Default, _goEngineCatalog!.ListPath, profiles);
 
-    private static IEngineRegistrationCatalog LoadStoredEngineCatalog(ICatalogDocumentStore store, string path) =>
+    private static IEngineRegistrationCatalog LoadStoredGoEngineCatalog(ICatalogDocumentStore store, string path) =>
         GoEngineCatalog.Load(store, path);
 }

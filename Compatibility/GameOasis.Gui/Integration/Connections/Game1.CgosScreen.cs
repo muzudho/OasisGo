@@ -415,7 +415,7 @@ public partial class Game1
         return true;
     }
 
-    private void DrawPlayRoomNotifications()
+    partial void DrawPlayRoomNotifications()
     {
         if (_goPresentationServices is { } presentation)
             CgosRuntime?.DrawNotification(presentation.Stationery, Mouse.GetState().Position);

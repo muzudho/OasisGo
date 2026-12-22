@@ -10,7 +10,7 @@ public partial class Game1
     private CgosConnectionCatalog? _cgosLobbyCatalog;
     private readonly CgosConnectionProfileFile _cgosConnectionFile = CgosConnectionProfileFile.OpenDefault();
 
-    private IReadOnlyDictionary<string, string> LoadPlayRoomConnectionNames()
+    private IReadOnlyDictionary<string, string> LoadGoConnectionNames()
     {
         _cgosLobbyCatalog = CgosConnectionCatalog.Load(_cgosConnectionFile);
         return _cgosLobbyCatalog.Profiles.GroupBy(profile => profile.Id, StringComparer.Ordinal)
