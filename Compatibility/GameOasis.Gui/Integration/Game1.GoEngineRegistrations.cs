@@ -12,6 +12,8 @@ using KifuwarabeGo2026.GameOasis.Storage;
 
 public partial class Game1
 {
+    partial void ApplyBundledEngineRegistration(EngineRegistration registration) => _session.ApplyEngineRegistration(registration);
+
     private EngineCatalog<GtpEngineProfile>? _goEngineCatalog;
 
     private IEngineRegistrationCatalog LoadLobbyEngineCatalog()
