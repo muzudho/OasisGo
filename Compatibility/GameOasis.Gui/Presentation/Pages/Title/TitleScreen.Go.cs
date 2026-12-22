@@ -14,11 +14,3 @@ public sealed partial class TitleScreen
     public Button GameOasisGoButton { get; } = new(new Rectangle(560, 430, 380, 180), "GO", 0.62f);
     public Button GameOasisPonnukiButton { get; } = new(new Rectangle(980, 430, 380, 180), "PONNUKI", 0.52f);
 }
-
-public sealed partial class TitleScreenLayoutAdapter
-{
-    partial void ResolveBuiltInHomeAlias(LobbyHomeTarget target, ref Rectangle? bounds)
-    {
-        if (target == LobbyHomeTarget.GamePlatform) bounds = _screen.GameOasisButton.Bounds;
-    }
-}

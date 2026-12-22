@@ -203,7 +203,7 @@ public partial class Game1
 
     private void UpdateAppProviderSelectionKeyboard(KeyboardState keyboard)
     {
-        if (!IsActive || !_inputArmed || _lobbyInput.CurrentPage != LobbyPage.CaptureGame ||
+        if (!IsActive || !_inputArmed || _lobbyInput.CurrentPage != GoLobbyPages.CaptureGame ||
             _session.IsGtpEngineSelectionDialogOpen || _session.IsGtpEngineEditPanelOpen)
         {
             return;

@@ -55,7 +55,7 @@ public partial class Game1
         if (CgosConnectorRegistration.Find(_lobbyGuiController.Connectors) is { } cgos)
             represented.Add(cgos.Id);
         else
-            items.RemoveAll(item => item.Target == LobbyHomeTarget.OnlineMatch);
+            items.RemoveAll(item => item.Target == GoLobbyTargets.OnlineMatch);
     }
 
     partial void OpenBuiltInOnlineMatch()

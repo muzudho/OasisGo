@@ -75,6 +75,19 @@ using KifuwarabeGo2026.Reference.PlayRoomGui.Go;
 
 public partial class Game1
 {
+    static partial void AddBundledLobbyContent(List<LobbyHomeItem> items, List<LobbyHomeHint> hints,
+        List<LobbyCasualAppPresentation> pages)
+    {
+        items.AddRange(GoLobbyCatalog.HomeItems);
+        hints.AddRange(GoLobbyCatalog.Hints);
+        pages.AddRange(GoLobbyCatalog.Pages);
+    }
+
+    static partial void DrawBundledLobbyIcon(KfwStationeryDrawingTools draw, string? id, Rectangle bounds, Color color, ref bool drawn)
+    {
+        if (!drawn) drawn = GoLobbyIcons.TryDraw(draw, id, bounds, color);
+    }
+
     static partial void AddBundledPlaySpaces(List<GameOasisPlaySpaceRegistration> registrations) =>
         registrations.AddRange(GoGuiPlaySpaces.Create());
 
@@ -141,7 +154,7 @@ public partial class Game1
 
     partial void DrawBundledLobbyDecoration(ScreenCanvas canvas)
     {
-        if (_lobbyInput.CurrentPage is LobbyPage.CaptureGame or LobbyPage.Tsumego or LobbyPage.NextMove)
+        if (_lobbyInput.CurrentPage is GoLobbyPages.CaptureGame or GoLobbyPages.Tsumego or GoLobbyPages.NextMove)
             _titleGoEquipment.Draw(
                 new(canvas.DrawEllipseWire, canvas.DrawCircumscribedCircleArc));
     }
@@ -224,22 +237,22 @@ public partial class Game1
         _tournamentRulesSetting.SynchronizeKeyboardState(keyboard);
     }
 
-    private bool TryHandleBundledHomeAction(LobbyHomeAction action)
+    private bool TryHandleBundledHomeAction(string action)
     {
         switch (action)
         {
-            case LobbyHomeAction.OpenLocalMatch:
+            case GoLobbyActions.OpenLocalMatch:
                 GuiOperationLog.User("Pressed Local Match button", "Navigate from title to local-match setup");
                 _session.SelectUseKind(GoAppUseKind.LocalPlay);
                 return true;
-            case LobbyHomeAction.OpenOnlineMatch:
+            case GoLobbyActions.OpenOnlineMatch:
                 OpenBuiltInOnlineMatch();
                 return true;
-            case LobbyHomeAction.OpenReferenceGo:
+            case GoLobbyActions.OpenReferenceGo:
                 GuiOperationLog.User("Opened reference Go sample", "source=lobby portal");
                 BeginGameOasisSession(new PlaySpaceTypeId(GameOasisOfficialNames.Go));
                 return true;
-            case LobbyHomeAction.OpenCaptureGame:
+            case GoLobbyActions.OpenCaptureGame:
                 GuiOperationLog.User("Opened Casual Apps entry", $"page={_lobbyInput.CurrentPage}");
                 if (_session.AppProviderCapabilityStatus == "NOT CHECKED") RecheckPonnukiProvider();
                 return true;
@@ -250,7 +263,7 @@ public partial class Game1
 
     private bool TryHandleBundledLobbyPage(Point point)
     {
-        if (_lobbyInput.CurrentPage != LobbyPage.CaptureGame) return false;
+        if (_lobbyInput.CurrentPage != GoLobbyPages.CaptureGame) return false;
         if (PonnukiProviderSelectionScreen.Default.IsProviderLinkHit(point))
         {
             OpenAppProviderGtpEngineSelectionDialog("ponnuki");
@@ -352,7 +365,7 @@ public partial class Game1
             screen = StickyNoteScreenId.CgosConnection;
         else if (_session.UseKind is not null)
             screen = StickyNoteScreenId.Unknown;
-        else if (!_isApplicationSettingsOpen && _lobbyInput.CurrentPage == LobbyPage.CaptureGame)
+        else if (!_isApplicationSettingsOpen && _lobbyInput.CurrentPage == GoLobbyPages.CaptureGame)
             screen = StickyNoteScreenId.TitlePonnukiProviderSelection;
     }
 
@@ -368,9 +381,9 @@ public partial class Game1
         {
             breadcrumb = _lobbyInput.CurrentPage switch
             {
-                LobbyPage.CaptureGame => "LOBBY  >  CASUAL APPS  >  PONNUKI",
-                LobbyPage.Tsumego => "LOBBY  >  CASUAL APPS  >  TSUMEGO",
-                LobbyPage.NextMove => "LOBBY  >  CASUAL APPS  >  NEXT MOVE",
+                GoLobbyPages.CaptureGame => "LOBBY  >  CASUAL APPS  >  PONNUKI",
+                GoLobbyPages.Tsumego => "LOBBY  >  CASUAL APPS  >  TSUMEGO",
+                GoLobbyPages.NextMove => "LOBBY  >  CASUAL APPS  >  NEXT MOVE",
                 _ => null,
             };
             return;

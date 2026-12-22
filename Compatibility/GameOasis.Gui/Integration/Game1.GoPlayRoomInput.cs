@@ -1146,7 +1146,7 @@ public partial class Game1
         else if (isLocalAppsIntermission && LocalMatchIntermissionPage.Default.ChangeAppProviderButton.IsHit(point))
         {
             _session.ReturnToUseSelection();
-            _lobbyInput.TryOpenCasualApp(0);
+            _lobbyInput.TryOpenCasualApp(GoLobbyPages.CaptureGame);
             GuiOperationLog.User("Returned to App Provider selection", "app=ponnuki");
         }
         else if (isLocalAppsIntermission &&
