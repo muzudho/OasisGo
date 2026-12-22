@@ -75,6 +75,9 @@ using KifuwarabeGo2026.Reference.PlayRoomGui.Go;
 
 public partial class Game1
 {
+    static partial void AddBundledPlaySpaces(List<GameOasisPlaySpaceRegistration> registrations) =>
+        registrations.AddRange(GoGuiPlaySpaces.Create());
+
     private bool IsBundledPlayRoomOpen => _session.UseKind is not null;
 
     private void InitializeBundledPresentation() =>

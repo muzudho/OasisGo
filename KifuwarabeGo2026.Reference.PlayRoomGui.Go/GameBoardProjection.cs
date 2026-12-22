@@ -1,6 +1,7 @@
 namespace KifuwarabeGo2026.Reference.PlayRoomGui.Common;
 
 using System.Text.Json;
+using KifuwarabeGo2026.Reference.PlayRoomGui.Go;
 using KifuwarabeGo2026.GameOasis.Contracts.Common;
 using KifuwarabeGo2026.GameOasis.Contracts.ProtocolG;
 
@@ -43,7 +44,7 @@ public static class GameBoardProjection
             var moveHistory = root.TryGetProperty("moveHistory", out var moveHistoryElement)
                 ? ReadMoves(moveHistoryElement, boardSize)
                 : [];
-            return ProtocolResponse<GuiBoardView>.Success(new(
+            return ProtocolResponse<GuiBoardView>.Success(new GoGuiBoardView(
                 snapshot.SessionId,
                 snapshot.PlaySpaceTypeId,
                 snapshot.Revision,
@@ -109,27 +110,3 @@ public static class GameBoardProjection
     private static ProtocolResponse<GuiBoardView> Failure(string code, string message) =>
         ProtocolResponse<GuiBoardView>.Failure(new(code, message));
 }
-
-public readonly record struct GuiBoardPoint(int X, int Y);
-
-public sealed record GuiBoardMove(string Player, string Type, GuiBoardPoint? Point, TimeSpan? TimeLeftAfterMove);
-
-public sealed record GuiBoardView(
-    GameOasisSessionId SessionId,
-    PlaySpaceTypeId PlaySpaceTypeId,
-    long Revision,
-    int BoardSize,
-    IReadOnlyList<GuiBoardPoint> Black,
-    IReadOnlyList<GuiBoardPoint> White,
-    string NextToPlay,
-    int BlackCaptures,
-    int WhiteCaptures,
-    GuiBoardPoint? KoPoint,
-    bool IsTerminal,
-    ContractDocument? Outcome,
-    IReadOnlyList<GuiBoardPoint> SetupBlack,
-    IReadOnlyList<GuiBoardPoint> SetupWhite,
-    IReadOnlyList<GuiBoardMove> MoveHistory,
-    TimeSpan? MainTime,
-    TimeSpan? BlackTimeLeft,
-    TimeSpan? WhiteTimeLeft);

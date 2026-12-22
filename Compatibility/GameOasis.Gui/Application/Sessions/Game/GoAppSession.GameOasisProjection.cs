@@ -3,6 +3,7 @@ namespace KifuwarabeGo2026.GameOasis.Gui.Application;
 using KifuwarabeGo2026.GameOasis.Contracts.Common;
 using KifuwarabeGo2026.GameOasis.Gui.Application.Local.Playing;
 using KifuwarabeGo2026.Reference.PlayRoomGui.Common;
+using KifuwarabeGo2026.Reference.PlayRoomGui.Go;
 using KifuwarabeGo2026.Reference.PlayDomain.Go;
 using System;
 using System.Linq;
@@ -27,7 +28,7 @@ public sealed partial class GoAppSession
         ArgumentNullException.ThrowIfNull(view);
         if (CurrentMode.Kind != GoAppModeKind.Playing)
             throw new InvalidOperationException("A Game Oasis board can be projected only while a local match is playing.");
-        if (view.PlaySpaceTypeId.Value != GameOasisOfficialNames.Go)
+        if (view is not GoGuiBoardView goView || view.PlaySpaceTypeId.Value != GameOasisOfficialNames.Go)
             throw new ArgumentException("Only the official Go play-space can be projected onto the current local-match screen.", nameof(view));
         if (view.BoardSize != BoardSize)
             throw new ArgumentException($"The projected board size {view.BoardSize} does not match the local board size {BoardSize}.", nameof(view));
@@ -49,9 +50,9 @@ public sealed partial class GoAppSession
             "white" => GoStone.White,
             _ => throw new ArgumentException($"The projected next player '{view.NextToPlay}' is invalid.", nameof(view)),
         };
-        BlackAgehama = view.BlackCaptures;
-        WhiteAgehama = view.WhiteCaptures;
-        KoPoint = view.KoPoint is { } ko ? new GoPoint(ko.X, ko.Y) : null;
+        BlackAgehama = goView.BlackCaptures;
+        WhiteAgehama = goView.WhiteCaptures;
+        KoPoint = goView.KoPoint is { } ko ? new GoPoint(ko.X, ko.Y) : null;
         ApplyGameOasisClockProjection(view);
         ApplyGameOasisRecordProjection(view, firstProjection);
         ResetPositionHistory();

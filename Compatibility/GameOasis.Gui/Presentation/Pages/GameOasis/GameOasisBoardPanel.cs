@@ -2,6 +2,7 @@ namespace KifuwarabeGo2026.GameOasis.Gui.Presentation.Pages.GameOasis;
 
 using KifuwarabeGo2026.GameOasis.Contracts.Common;
 using KifuwarabeGo2026.Reference.PlayRoomGui.Common;
+using KifuwarabeGo2026.Reference.PlayRoomGui.Go;
 using KifuwarabeGo2026.GameOasis.Gui.Presentation.Shared.RightSidePanel;
 using StationeryUI.MonoGame;
 using Microsoft.Xna.Framework;
@@ -34,8 +35,11 @@ public static class GameOasisBoardPanel
 
         drawingContext.DrawVerticalResultSection(new Rectangle(1144, 344, 668, 220), "POSITION", new Color(66, 104, 116));
         drawingContext.DrawInfoStrip(1144, 372, "BOARD", $"{board.BoardSize} x {board.BoardSize}");
-        drawingContext.DrawInfoStrip(1144, 430, "BLACK CAPTURES", board.BlackCaptures.ToString());
-        drawingContext.DrawInfoStrip(1144, 488, "WHITE CAPTURES", board.WhiteCaptures.ToString());
+        if (board is GoGuiBoardView goBoard)
+        {
+            drawingContext.DrawInfoStrip(1144, 430, "BLACK CAPTURES", goBoard.BlackCaptures.ToString());
+            drawingContext.DrawInfoStrip(1144, 488, "WHITE CAPTURES", goBoard.WhiteCaptures.ToString());
+        }
 
         if (error is not null)
         {

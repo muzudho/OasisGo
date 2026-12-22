@@ -6,11 +6,11 @@ using KifuwarabeGo2026.GameOasis.Contracts.Common;
 public static class GameBoardActionFactory
 {
     public static ProtocolResponse<ContractDocument> CreatePlay(GuiBoardView board, int x, int y) =>
-        GameBoardActionAdapters.Official.CreatePlay(board, x, y);
+        GoBoardActionAdapters.Official.CreatePlay(board, x, y);
 
     public static ProtocolResponse<ContractDocument> CreatePass(GuiBoardView board) =>
-        GameBoardActionAdapters.Official.CreatePass(board);
+        GoBoardActionAdapters.Official.CreatePass(board);
 
     public static ProtocolResponse<ContractDocument> CreateResign(GuiBoardView board) =>
-        GameBoardActionAdapters.Official.CreateResign(board);
+        GoBoardActionAdapters.Official.CreateResign(board);
 }

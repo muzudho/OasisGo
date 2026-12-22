@@ -147,7 +147,8 @@ public sealed class PlayingScene : IDisposable
             _session.CurrentTurn,
             setupStones);
         _session.SetEngineReady(false);
-        if (lifecycle.BeginStart(initialPosition, _session.Komi, _session.MainTime))
+        if (lifecycle.BeginStart(new PlaySpaceTypeId(GameOasisOfficialNames.Go),
+                () => LocalMatchGameOasisConfiguration.Create(initialPosition, _session.Komi, _session.MainTime)))
             return true;
         _session.SetEngineReady(true);
         return false;

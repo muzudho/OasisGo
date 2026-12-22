@@ -9,6 +9,7 @@ public static class GuiBoardViewAdapter
     public static GoPlayRoomViewState Create(GuiBoardView board, GoPlayRoomActivity activity)
     {
         ArgumentNullException.ThrowIfNull(board);
+        var goBoard = board as GoGuiBoardView;
 
         var intersections = new GoStone[checked(board.BoardSize * board.BoardSize)];
         foreach (var point in board.Black)
@@ -25,9 +26,9 @@ public static class GuiBoardViewAdapter
                 ? GoStone.White
                 : GoStone.Black,
             board.MoveHistory.Count,
-            board.BlackCaptures,
-            board.WhiteCaptures,
-            board.KoPoint is { } ko ? new GoPoint(ko.X, ko.Y) : null,
+            goBoard?.BlackCaptures ?? 0,
+            goBoard?.WhiteCaptures ?? 0,
+            goBoard?.KoPoint is { } ko ? new GoPoint(ko.X, ko.Y) : null,
             null,
             board.IsTerminal ? board.Outcome?.Content : "",
             board.MoveHistory.Count,

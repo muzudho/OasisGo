@@ -260,9 +260,11 @@ public partial class Game1
     }
     private void TailCgosPlayerConnectionLog(GoStone stone) => CgosRuntime?.OpenLog(stone, tail: true);
 
+    private DateTime _nextWifiRefreshUtc;
+
     private void RefreshCgosWifiConnection()
     {
-        _session.CgosWifiConnection = _readWifiConnection();
+        _session.CgosWifiConnection = WifiConnectionSnapshot.FromShared(_readWifiConnection());
         _nextWifiRefreshUtc = DateTime.UtcNow.AddSeconds(2);
     }
 
