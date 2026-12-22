@@ -75,6 +75,26 @@ try {
 
     $request.roomTypeId = 'review'
     Write-LaunchRequest
+    $missingRecord = Invoke-HostContractSmoke -ExpectedExitCode 4
+    if ($missingRecord.Stderr -notmatch 'missing-go-review-record') {
+        throw "Published Go Play Room Host did not diagnose a missing review record: $($missingRecord.Stderr)"
+    }
+
+    $request.initialPosition = @{
+        mediaType = 'application/x-go-sgf'
+        schemaId = 'io.github.muzudho.kifuwarabego2026.games.go.sgf.v1'
+        content = '(;GM[1]FF[4]SZ[9]KM[7.5];B[aa];W[bb])'
+    }
+    Write-LaunchRequest
+    $review = Invoke-HostContractSmoke -ExpectedExitCode 0
+    $reviewReady = $review.Stdout | ConvertFrom-Json
+    if (-not $reviewReady.ready -or $reviewReady.roomTypeId -ne 'review') {
+        throw "Published Go Play Room Host did not accept a valid review: $($review.Stdout)"
+    }
+
+    $request.roomTypeId = 'unsupported-test-room'
+    $request.initialPosition = $null
+    Write-LaunchRequest
     $rejected = Invoke-HostContractSmoke -ExpectedExitCode 4
     if ($rejected.Stderr -notmatch 'unsupported-host-room-type') {
         throw "Published Go Play Room Host did not preserve its rejection diagnostic: $($rejected.Stderr)"
@@ -89,7 +109,7 @@ try {
         throw "Published Go Play Room Host could not restart from the published layout: $($restart.Stdout)"
     }
 
-    Write-Host 'PASS: Published Go Play Room Host layout, readiness, normal exit, abnormal exit, rejection, and restart checks passed.'
+    Write-Host 'PASS: Published Go Play Room Host layout, readiness, normal exit, abnormal exit, review, rejection, and restart checks passed.'
 }
 finally {
     if (Test-Path -LiteralPath $temporaryDirectory) {
