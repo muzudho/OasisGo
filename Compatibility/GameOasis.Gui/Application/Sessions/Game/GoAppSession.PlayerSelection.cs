@@ -181,6 +181,7 @@ public sealed partial class GoAppSession
         var source = _playerProfiles[PlayerDialogSelectionIndex];
         var duplicate = source.Clone();
         duplicate.Id = Guid.NewGuid().ToString("N");
+        duplicate.LegacyLeagueEntryId = null;
         duplicate.DisplayName = $"{source.DisplayName} Copy";
         duplicate.ClientIdentityProfileIds.Clear();
 

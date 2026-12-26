@@ -130,8 +130,7 @@ public sealed partial class GoAppSession
         if (PlayerEditDraft.EngineProfileId != engineProfileId)
         {
             PlayerEditDraft.EngineOptionOverrides.Clear();
-            PlayerEditDraft.LocalLeagueOptionPreset = null;
-            PlayerEditDraft.RemoteMatchOptionPreset = null;
+            PlayerEditDraft.OptionPreset = null;
         }
         PlayerEditDraft.EngineProfileId = engineProfileId;
         IsPlayerEditDirty = true;
