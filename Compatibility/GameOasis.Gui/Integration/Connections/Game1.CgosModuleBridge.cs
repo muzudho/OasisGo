@@ -85,7 +85,8 @@ public partial class Game1
 #endif
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {
-            if (!File.Exists(Path.Combine(directory.FullName, "KifuwarabeGo2026.slnx"))) continue;
+            if (!File.Exists(Path.Combine(directory.FullName, "GameOasis.slnx")) &&
+                !File.Exists(Path.Combine(directory.FullName, "KifuwarabeGo2026.slnx"))) continue;
             var development = Path.Combine(directory.FullName, "OasisGo", "OasisGo.Connectors.Cgos.Gui.Module", "bin", configuration, "net8.0", "connector.json");
             if (File.Exists(development)) return development;
         }

@@ -14,7 +14,8 @@ public static class GoEngineCatalog
         if (LobbyDataDirectory.IsIsolated) return null;
         for (var directory = new DirectoryInfo(baseDirectory ?? AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {
-            if (!File.Exists(Path.Combine(directory.FullName, "KifuwarabeGo2026.slnx"))) continue;
+            if (!File.Exists(Path.Combine(directory.FullName, "GameOasis.slnx")) &&
+                !File.Exists(Path.Combine(directory.FullName, "KifuwarabeGo2026.slnx"))) continue;
             var path = Path.Combine(directory.FullName, "OasisGo", "Compatibility", "GameOasis.Gui",
                 "Content", "GtpEngines", "gtp-engine-list.json");
             return File.Exists(path) ? path : null;

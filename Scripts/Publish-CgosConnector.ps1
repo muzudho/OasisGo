@@ -1,11 +1,12 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param([switch] $IncludeAllInOne, [string] $BuildArtifactsPath, [string] $GameOasisRoot)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $oasisGoRoot = Split-Path -Parent $PSScriptRoot
 if (-not $GameOasisRoot) {
     $GameOasisRoot = Split-Path -Parent $oasisGoRoot
-    if (-not (Test-Path -LiteralPath (Join-Path $GameOasisRoot 'KifuwarabeGo2026.slnx'))) {
+    if (-not (Test-Path -LiteralPath (Join-Path $GameOasisRoot 'GameOasis.slnx')) -and
+        -not (Test-Path -LiteralPath (Join-Path $GameOasisRoot 'KifuwarabeGo2026.slnx'))) {
         $GameOasisRoot = Join-Path $GameOasisRoot 'KifuwarabeGo2026'
     }
 }

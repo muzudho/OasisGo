@@ -981,7 +981,8 @@ public sealed class CgosConnectionProcess : IDisposable
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null)
         {
-            if (File.Exists(Path.Combine(directory.FullName, "KifuwarabeGo2026.slnx")) ||
+            if (File.Exists(Path.Combine(directory.FullName, "GameOasis.slnx")) ||
+                File.Exists(Path.Combine(directory.FullName, "KifuwarabeGo2026.slnx")) ||
                 File.Exists(Path.Combine(directory.FullName, "OasisGo.slnx")))
             {
                 return directory.FullName;
